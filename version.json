@@ -1,8 +1,8 @@
 {
-  "version": "5.2.3",
-  "tag": "v5.2.3",
-  "releasedAt": "2026-12-08T13:53:29.266Z",
-  "notes": "修复交易市场网络瞬断返回空盘口时误用 0.006 默认价乱挂 150 钻的 Bug，并过滤手动撤单退钻造成的钻速虚高",
+  "version": "5.2.4",
+  "tag": "v5.2.4",
+  "releasedAt": "2026-12-08T14:34:01.763Z",
+  "notes": "新增 0fps 纯无渲染零绘制模式 (zero) 与按需单帧截图，大幅降低多开后台 GPU 与 CPU 占用",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

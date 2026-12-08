@@ -1,8 +1,8 @@
 {
-  "version": "4.3.0",
-  "tag": "v4.3.0",
-  "releasedAt": "2026-12-08T09:16:02.445Z",
-  "notes": "v4.3.0：修复大地图攻城到达城下自动点「开打」根治主线#48卡死与战力跳水；新增「💰 赚钱打金」最优双图低血钻矿循环与可交易钻保护；新增高级设置「💰市场」实时行情看板 + 可交易钻/溢出圣物安全自动挂单（默认关、保底防贱卖）+ 闲置极品卡一键市价挂单",
+  "version": "4.3.1",
+  "tag": "v4.3.1",
+  "releasedAt": "2026-12-08T09:22:36.727Z",
+  "notes": "v4.3.1：新增面板实时「💡 当前推荐」智能模式诊断与一键切换/变现提醒；市场设置新增「✨ 按市价填参」一键校准并按真实全服行情(1 BEM≈, 0.0009 BEM/钻)校准默认保底价与每单数量",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

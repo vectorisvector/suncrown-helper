@@ -1,8 +1,8 @@
 {
-  "version": "5.2.6",
-  "tag": "v5.2.6",
-  "releasedAt": "2026-12-08T14:51:06.044Z",
-  "notes": "修复大地图挑战大怪失败后滞留 world.isOpen 导致停帧死锁的问题 + 15秒防滞留看门狗 + 监控台远程自动热更新大号扩展 + 区分竞技场与停帧状态",
+  "version": "6.0.0",
+  "tag": "v6.0.0",
+  "releasedAt": "2026-12-08T15:09:52.591Z",
+  "notes": "v6.0.0 精简双模式架构：仅保留「🚀 升级」与「💰 打金」（打金内置 Lv.0-17 护钻起号→Lv.18 自动锁级卖 USDT）",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

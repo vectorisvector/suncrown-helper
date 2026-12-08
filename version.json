@@ -1,8 +1,8 @@
 {
-  "version": "6.2.4",
-  "tag": "v6.2.4",
-  "releasedAt": "2026-12-08T16:23:47.302Z",
-  "notes": "v6.2.4 自动检测并领取官方停服补偿（GET /meta -> POST /comp），全账号免刷新自动到账",
+  "version": "6.3.0",
+  "tag": "v6.3.0",
+  "releasedAt": "2026-12-08T16:37:22.992Z",
+  "notes": "v6.3.0 切标签页与切macOS桌面全速保活：Blob Web Worker 33ms独立时钟驱动rAF与挂机循环、Web Lock防Chrome内存冻结、后台可见性防断档与防松键",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

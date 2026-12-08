@@ -1,0 +1,8 @@
+{
+  "version": "4.2.0",
+  "tag": "v4.2.0",
+  "releasedAt": "2026-12-08T08:43:20.612Z",
+  "notes": "v4.2.0：接入 GitHub 在线版本检测（面板顶部发现新版提示 + 手动查更新）、内置 Mac/Windows 双击一键原地更新脚本，配合免刷新热重载 1 秒升级",
+  "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
+  "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"
+}

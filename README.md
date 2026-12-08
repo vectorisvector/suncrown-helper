@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v6.3.1**
+当前最新版本：**v6.3.2**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v6.3.1)
-v6.3.1: 修正官方全量 28 把远程武器表（修正 #30 太阳神之矛误判并覆盖 #31~#70 全阶远程兵器），新增后台单池零合成层极致性能优化
+## 最近更新 (v6.3.2)
+v6.3.2: 解锁打金起号期 Lv.0->18 老家升阶防卡死、终结缺金买弯刀兵死循环并大幅提升缺金时金矿采集权重、修正 onFix 回滚钻石统计

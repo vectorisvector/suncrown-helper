@@ -1,8 +1,8 @@
 {
-  "version": "6.3.1",
-  "tag": "v6.3.1",
-  "releasedAt": "2026-12-08T18:22:59.142Z",
-  "notes": "v6.3.1: 修正官方全量 28 把远程武器表（修正 #30 太阳神之矛误判并覆盖 #31~#70 全阶远程兵器），新增后台单池零合成层极致性能优化",
+  "version": "6.3.2",
+  "tag": "v6.3.2",
+  "releasedAt": "2026-12-08T18:47:40.494Z",
+  "notes": "v6.3.2: 解锁打金起号期 Lv.0->18 老家升阶防卡死、终结缺金买弯刀兵死循环并大幅提升缺金时金矿采集权重、修正 onFix 回滚钻石统计",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

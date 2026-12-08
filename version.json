@@ -1,8 +1,8 @@
 {
-  "version": "5.2.0",
-  "tag": "v5.2.0",
-  "releasedAt": "2026-12-08T12:50:52.348Z",
-  "notes": "v5.2.0 零配置防互卷市场引擎：全员默认 0% 平价排队（彻底根除多号/朋友间互相砸盘卷地板）；新增 150 钻累计深度参考价过滤 30/60 钻零头单与低价钓鱼单；重挂仅在真实深度价低 >1.5% 且挂满 15 分钟时平价跟齐；多号自动 0~45s 随机错峰防撞单",
+  "version": "5.2.1",
+  "tag": "v5.2.1",
+  "releasedAt": "2026-12-08T13:19:01.168Z",
+  "notes": "支持局域网集群监控看板可选上报（支持本机大号实时接入总览面板与远程启停）",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

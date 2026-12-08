@@ -1,8 +1,8 @@
 {
-  "version": "6.3.3",
-  "tag": "v6.3.3",
-  "releasedAt": "2026-12-08T18:52:41.857Z",
-  "notes": "v6.3.3: 修复冲级大号外派兵占编每35s回城空转死循环、禁止冲级缺木石金时横穿80m追远宝箱、补齐大号木石金看板上报",
+  "version": "6.3.4",
+  "tag": "v6.3.4",
+  "releasedAt": "2026-12-08T18:59:54.595Z",
+  "notes": "v6.3.4: 冲级模式下顺路16m内钻矿必摸、行进途中经过10.5m内钻矿或金宝箱立即顺手敲掉再继续采木石金",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

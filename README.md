@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v6.3.3**
+当前最新版本：**v6.3.4**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v6.3.3)
-v6.3.3: 修复冲级大号外派兵占编每35s回城空转死循环、禁止冲级缺木石金时横穿80m追远宝箱、补齐大号木石金看板上报
+## 最近更新 (v6.3.4)
+v6.3.4: 冲级模式下顺路16m内钻矿必摸、行进途中经过10.5m内钻矿或金宝箱立即顺手敲掉再继续采木石金

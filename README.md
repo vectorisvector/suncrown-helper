@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v4.6.2**
+当前最新版本：**v4.6.3**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v4.6.2)
-v4.6.2: 【🤖 全自动一条龙】从 Lv.0 起全程强制开启「保护可交易钻」，升级招兵仅花绑定钻，一路存下的可交易钻一到 Lv.18 立即全自动挂卖变现 USDT
+## 最近更新 (v4.6.3)
+v4.6.3: 修复市场面板可交易钻/本局实刷不随游戏实时刷新；打金/一条龙达 Lv.18+ 硬锁老家不再升 Lv.19/20 烧钻与木石；清理市场 Tab 过时文案

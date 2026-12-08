@@ -1,8 +1,8 @@
 {
-  "version": "4.6.2",
-  "tag": "v4.6.2",
-  "releasedAt": "2026-12-08T11:47:15.038Z",
-  "notes": "v4.6.2: 【🤖 全自动一条龙】从 Lv.0 起全程强制开启「保护可交易钻」，升级招兵仅花绑定钻，一路存下的可交易钻一到 Lv.18 立即全自动挂卖变现 USDT",
+  "version": "4.6.3",
+  "tag": "v4.6.3",
+  "releasedAt": "2026-12-08T11:55:43.436Z",
+  "notes": "v4.6.3: 修复市场面板可交易钻/本局实刷不随游戏实时刷新；打金/一条龙达 Lv.18+ 硬锁老家不再升 Lv.19/20 烧钻与木石；清理市场 Tab 过时文案",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

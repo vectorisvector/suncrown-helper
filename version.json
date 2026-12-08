@@ -1,8 +1,8 @@
 {
-  "version": "4.3.1",
-  "tag": "v4.3.1",
-  "releasedAt": "2026-12-08T09:22:36.727Z",
-  "notes": "v4.3.1：新增面板实时「💡 当前推荐」智能模式诊断与一键切换/变现提醒；市场设置新增「✨ 按市价填参」一键校准并按真实全服行情(1 BEM≈, 0.0009 BEM/钻)校准默认保底价与每单数量",
+  "version": "4.3.2",
+  "tag": "v4.3.2",
+  "releasedAt": "2026-12-08T09:30:44.465Z",
+  "notes": "v4.3.2：补全市场挂卖 Lv.18 硬门槛校验与失败 60s 退避防刷屏，推荐引擎 Lv.18 前优先冲级；修复 95% 修墙线吃料黑洞（自动回落+白天省料）并降低饱食充裕时木箱权重，升级速度提速 2~3 倍",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

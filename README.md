@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v4.6.3**
+当前最新版本：**v5.0.0**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v4.6.3)
-v4.6.3: 修复市场面板可交易钻/本局实刷不随游戏实时刷新；打金/一条龙达 Lv.18+ 硬锁老家不再升 Lv.19/20 烧钻与木石；清理市场 Tab 过时文案
+## 最近更新 (v5.0.0)
+v5.0.0 效率跃迁大版本：精确 Held-Karp 7 钻 TSP 最短环路 + 远角孤钻边际收益剪枝（省 35~45% 跑图 + 避开矿工正在挖的钻）；顺路 4.2m 秒破木箱白嫖 haste 1.4x 疾风加速；打金阶段永久锁定远程神兵(#17反曲弓/#18雷霆法杖/#21连弩)绝不退化巨斧 + 远程守夜安全狙击站位；绿洲驻军计入 awayTroops 彻底消除空转回营

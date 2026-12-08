@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v7.0.1**
+当前最新版本：**v7.0.2**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v7.0.1)
-v7.0.1: 几何无折返顺手敲箱子/宝箱/钻矿规则，解除高价值目标锁定与11m距离屏蔽，路过脚边4.8m或行进走廊3.5m内木箱/金宝箱/钻矿一律先顺手敲掉再前进
+## 最近更新 (v7.0.2)
+v7.0.2: 修复 goldfarm_prep (Lv.0-17) 因 effectiveMode=smart 导致绑定钻为0卡死不升老家的根因；动态市场校准适配实时 USDT 行情（反钓鱼硬底调至 zsh.0004、USDT 每单封顶 300 钻快周转、旧高价死单自动撤单重挂平价）

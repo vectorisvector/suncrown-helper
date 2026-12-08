@@ -1,8 +1,8 @@
 {
-  "version": "6.0.0",
-  "tag": "v6.0.0",
-  "releasedAt": "2026-12-08T15:09:52.591Z",
-  "notes": "v6.0.0 精简双模式架构：仅保留「🚀 升级」与「💰 打金」（打金内置 Lv.0-17 护钻起号→Lv.18 自动锁级卖 USDT）",
+  "version": "6.1.0",
+  "tag": "v6.1.0",
+  "releasedAt": "2026-12-08T15:24:54.730Z",
+  "notes": "v6.1.0 视觉大升级与体验重构：大字号磨砂暗黑双模式面板+精简双页设置、升级模式Lv.18+40%最优矿工比自动精简(17→11)、默认关世界首领防打断、集群指挥台全面焕新",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

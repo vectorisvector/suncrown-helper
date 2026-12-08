@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v5.2.2**
+当前最新版本：**v5.2.3**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v5.2.2)
-新增 macOS 非活动桌面/遮挡 rAF 防冻保活，有头窗口切后台/切桌面 1 永不停帧；同时支持局域网集群看板可选上报
+## 最近更新 (v5.2.3)
+修复交易市场网络瞬断返回空盘口时误用 0.006 默认价乱挂 150 钻的 Bug，并过滤手动撤单退钻造成的钻速虚高

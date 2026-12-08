@@ -1,8 +1,8 @@
 {
-  "version": "5.2.2",
-  "tag": "v5.2.2",
-  "releasedAt": "2026-12-08T13:40:01.593Z",
-  "notes": "新增 macOS 非活动桌面/遮挡 rAF 防冻保活，有头窗口切后台/切桌面 1 永不停帧；同时支持局域网集群看板可选上报",
+  "version": "5.2.3",
+  "tag": "v5.2.3",
+  "releasedAt": "2026-12-08T13:53:29.266Z",
+  "notes": "修复交易市场网络瞬断返回空盘口时误用 0.006 默认价乱挂 150 钻的 Bug，并过滤手动撤单退钻造成的钻速虚高",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

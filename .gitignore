@@ -1,0 +1,23 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+suncrown-helper-v*.zip
+.DS_Store
+
+# Sensitive account & proxy configs (NEVER commit)
+accounts*.json
+upstream-proxies*.txt
+*secret*
+*credentials*
+*.env
+.env*
+
+# Fleet runtime state, caches & logs
+fleet-tools/pool-targets.json
+fleet-tools/gem-history.json
+fleet-tools/static-cache/
+pool-targets.json
+gem-history.json
+static-cache/
+*.pid
+*.log

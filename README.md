@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v4.6.1**
+当前最新版本：**v4.6.2**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v4.6.1)
-v4.6.1: 修复动态市场调参因 BEM 盘口有价无市而擅自切出 USDT 的问题；拉取盘口带上 &token= 精准过滤本币种前 40 档，锁定 USDT 稳刷（当前 0.0030 行情自动配 250 钻/单，12.0% 零取整损耗）
+## 最近更新 (v4.6.2)
+v4.6.2: 【🤖 全自动一条龙】从 Lv.0 起全程强制开启「保护可交易钻」，升级招兵仅花绑定钻，一路存下的可交易钻一到 Lv.18 立即全自动挂卖变现 USDT

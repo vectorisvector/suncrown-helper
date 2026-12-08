@@ -1,8 +1,8 @@
 {
-  "version": "6.2.2",
-  "tag": "v6.2.2",
-  "releasedAt": "2026-12-08T16:11:21.510Z",
-  "notes": "v6.2.2 升级模式默认开启每日3次世界首领摸圣物与极品矿（打金模式默认关闭），加宽设置下拉框完整显示选项",
+  "version": "6.2.3",
+  "tag": "v6.2.3",
+  "releasedAt": "2026-12-08T16:12:15.256Z",
+  "notes": "v6.2.3 精简常用设置面板：隐藏主线联盟策略下拉框（底层保持默认优先加开放盟、无则自建）",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

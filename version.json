@@ -1,8 +1,8 @@
 {
-  "version": "5.1.0",
-  "tag": "v5.1.0",
-  "releasedAt": "2026-12-08T12:12:57.978Z",
-  "notes": "v5.1.0 极致提效版：全自动绑定钻洗钱机(绑定钻满850自动20连抽+跳过动画+闲置非VIP极品卡自动市价挂卖USDT)；修复打金模式截商队被3兵门槛卡死(保留4弩手+2兵即可秒截)；Lv.20+近战巨斧/毒刃特批绑定钻优先跃迁至#21连弩后永久锁定；3大加速圣物未满5/5前22m顺路必开金宝箱；切图重刷冷却压缩至9s",
+  "version": "5.2.0",
+  "tag": "v5.2.0",
+  "releasedAt": "2026-12-08T12:50:52.348Z",
+  "notes": "v5.2.0 零配置防互卷市场引擎：全员默认 0% 平价排队（彻底根除多号/朋友间互相砸盘卷地板）；新增 150 钻累计深度参考价过滤 30/60 钻零头单与低价钓鱼单；重挂仅在真实深度价低 >1.5% 且挂满 15 分钟时平价跟齐；多号自动 0~45s 随机错峰防撞单",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

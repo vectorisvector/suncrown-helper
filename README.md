@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v6.2.3**
+当前最新版本：**v6.2.4**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v6.2.3)
-v6.2.3 精简常用设置面板：隐藏主线联盟策略下拉框（底层保持默认优先加开放盟、无则自建）
+## 最近更新 (v6.2.4)
+v6.2.4 自动检测并领取官方停服补偿（GET /meta -> POST /comp），全账号免刷新自动到账

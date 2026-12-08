@@ -1,8 +1,8 @@
 {
-  "version": "6.2.3",
-  "tag": "v6.2.3",
-  "releasedAt": "2026-12-08T16:12:15.256Z",
-  "notes": "v6.2.3 精简常用设置面板：隐藏主线联盟策略下拉框（底层保持默认优先加开放盟、无则自建）",
+  "version": "6.2.4",
+  "tag": "v6.2.4",
+  "releasedAt": "2026-12-08T16:23:47.302Z",
+  "notes": "v6.2.4 自动检测并领取官方停服补偿（GET /meta -> POST /comp），全账号免刷新自动到账",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

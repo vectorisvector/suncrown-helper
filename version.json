@@ -1,8 +1,8 @@
 {
-  "version": "4.4.0",
-  "tag": "v4.4.0",
-  "releasedAt": "2026-12-08T09:49:24.477Z",
-  "notes": "v4.4.0：全量打金与冲级深度优化——解决金币攒不起/金矿场长期饿死/招兵抢升级金币问题；新增市场被压价自动撤单重挂第一名+自动领市场箱+今日打金收益看板；新增世界首领自动拿圣物+空闲极品矿绿洲自动占领+每日3次自动截商队+自动领联盟/王城礼物；打金双图切图冷却压缩至 26s",
+  "version": "4.4.1",
+  "tag": "v4.4.1",
+  "releasedAt": "2026-12-08T10:04:17.475Z",
+  "notes": "v4.4.1：修复自动招矿工上限写死 4 名与推荐面板要求 6 名左右互搏的问题（Lv.12+ 自动补齐至 6 名矿工，且在营 >=4 名矿工时不再因派矿工占绿洲误判推荐）",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

@@ -1,8 +1,8 @@
 {
-  "version": "6.2.0",
-  "tag": "v6.2.0",
-  "releasedAt": "2026-12-08T15:58:15.559Z",
-  "notes": "v6.2.0 全主线自动化补齐：支持可配联盟策略(优先加入/无则自建/仅加入/仅创建)、自动派≥10兵参加王城争夺(king1)、打金起号期放行主线大怪、修复面板顶栏文字重叠",
+  "version": "6.2.1",
+  "tag": "v6.2.1",
+  "releasedAt": "2026-12-08T16:08:18.428Z",
+  "notes": "v6.2.1 防误触黑屏：面板画质按钮仅在原画/12fps/3fps间循环，0fps无绘仅限后台单池且正常浏览器永不隐藏面板",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

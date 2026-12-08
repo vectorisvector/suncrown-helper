@@ -1,8 +1,8 @@
 {
-  "version": "5.2.1",
-  "tag": "v5.2.1",
-  "releasedAt": "2026-12-08T13:19:01.168Z",
-  "notes": "支持局域网集群监控看板可选上报（支持本机大号实时接入总览面板与远程启停）",
+  "version": "5.2.2",
+  "tag": "v5.2.2",
+  "releasedAt": "2026-12-08T13:40:01.593Z",
+  "notes": "新增 macOS 非活动桌面/遮挡 rAF 防冻保活，有头窗口切后台/切桌面 1 永不停帧；同时支持局域网集群看板可选上报",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

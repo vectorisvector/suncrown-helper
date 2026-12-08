@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v6.3.0**
+当前最新版本：**v6.3.1**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v6.3.0)
-v6.3.0 切标签页与切macOS桌面全速保活：Blob Web Worker 33ms独立时钟驱动rAF与挂机循环、Web Lock防Chrome内存冻结、后台可见性防断档与防松键
+## 最近更新 (v6.3.1)
+v6.3.1: 修正官方全量 28 把远程武器表（修正 #30 太阳神之矛误判并覆盖 #31~#70 全阶远程兵器），新增后台单池零合成层极致性能优化

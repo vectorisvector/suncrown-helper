@@ -1,8 +1,8 @@
 {
-  "version": "6.3.0",
-  "tag": "v6.3.0",
-  "releasedAt": "2026-12-08T16:37:22.992Z",
-  "notes": "v6.3.0 切标签页与切macOS桌面全速保活：Blob Web Worker 33ms独立时钟驱动rAF与挂机循环、Web Lock防Chrome内存冻结、后台可见性防断档与防松键",
+  "version": "6.3.1",
+  "tag": "v6.3.1",
+  "releasedAt": "2026-12-08T18:22:59.142Z",
+  "notes": "v6.3.1: 修正官方全量 28 把远程武器表（修正 #30 太阳神之矛误判并覆盖 #31~#70 全阶远程兵器），新增后台单池零合成层极致性能优化",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

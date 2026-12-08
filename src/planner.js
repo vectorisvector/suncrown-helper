@@ -1800,6 +1800,7 @@
     campCfg = {},
     caravanEnabled = false,
     presetMode = 'smart',
+    rawPresetMode = presetMode,
     hiredThisNight = 0,
     phase = 'day',
     gemBound = 0,
@@ -1861,14 +1862,18 @@
       },
       { activeQuestGoal }
     );
-    // 打金起号期 (goldfarm, Lv.<18)：若木石金充足但绑定钻为 0 卡死老家升级，特批用少量可交易钻冲上 Lv.18 启市变现（Lv.14→18 共仅 ~60 钻，15 分钟回本）
+    // 打金起号期 (goldfarm_prep, Lv.<18)：注意起号期 effectiveMode='smart' 而 rawPresetMode='goldfarm' 且 protectTradableGems=true；
+    // 若木石金充足但绑定钻不足导致老家升级卡死（或被 mine/store 抢跑消耗木石金），特批用少量可交易钻直冲 Lv.18 启市变现（Lv.14→18 共仅 ~60 钻，15 分钟回本）
+    const isGoldfarmPrep = Boolean(
+      (presetMode === 'goldfarm' || rawPresetMode === 'goldfarm' || protectTradableGems) &&
+      shelterLv < F.MARKET_CFG.MIN_SELL_HOME_LV
+    );
     if (
-      !upg.action &&
-      presetMode === 'goldfarm' &&
+      isGoldfarmPrep &&
       !lockShelterForGoldFarm &&
       campCfg.upgradeShelter !== false &&
-      shelterLv < F.MARKET_CFG.MIN_SELL_HOME_LV &&
-      shelterLv < F.MAX_SHELTER_LV
+      shelterLv < F.MAX_SHELTER_LV &&
+      (!upg.action || upg.action === 'mine' || upg.action === 'store')
     ) {
       const shCost = F.shelterUpgradeCost(shelterLv + 1);
       if (shCost && F.canAfford(inv, shCost)) {
@@ -2909,7 +2914,7 @@
     }
 
     const priceMode = marketCfg.priceMode === 'fixed' ? 'fixed' : 'follow_market';
-    const floorUnitPrice = Math.max(0.00001, Number(marketCfg.floorUnitPrice) || (token === 'USDT' ? 0.002 : 0.0007));
+    const floorUnitPrice = Math.max(0.00001, Number(marketCfg.floorUnitPrice) || (token === 'USDT' ? 0.0004 : 0.00006));
     const fixedUnitPrice = Math.max(0, Number(marketCfg.fixedUnitPrice) || 0);
     const undercutPct = Math.max(0, Math.min(20, Number(marketCfg.undercutPct) || 0));
 
@@ -3101,10 +3106,11 @@
     const floorUnitPrice = roundUnit(refUnit * 0.8);
     const fixedUnitPrice = roundUnit(refUnit);
 
-    // 目标每单总价 >= 0.30 BEM (税率 <= 13.5%) 或 >= 0.75 USDT (~200~250 钻，税率 12% 最优周转甜点！)，向上取整到 50 钻的倍数
+    // 目标每单总价 >= 0.30 BEM (税率 <= 13.5%) 或 USDT 200~300 钻高频甜点（$0.003 时 250 钻=$0.75，行情回落至 $0.0008 时封顶 300 钻=$0.24、税率 12.5%，不撑爆到 1000 钻卡住周转）
     const minOrderValue = tok === 'USDT' ? 0.75 : 0.3;
     const rawQty = Math.ceil(minOrderValue / Math.max(0.00005, refUnit) / 50) * 50;
-    const batchQty = Math.max(100, Math.min(2000, rawQty));
+    const maxBatch = tok === 'USDT' ? 300 : 2000;
+    const batchQty = Math.max(100, Math.min(maxBatch, rawQty));
 
     // 圣物保底总价按约 $1.00 USDT 等值换算
     const floorRelicPrice = tok === 'USDT' ? 0.8 : Math.max(0.1, Number((1.0 / bemUsd).toFixed(2)));
@@ -3148,7 +3154,7 @@
     const token = marketCfg.token === 'USDT' ? 'USDT' : 'BEM';
     const rawUndercut = marketCfg.undercutPct;
     const undercutPct = Math.max(0, Math.min(20, rawUndercut != null && Number.isFinite(Number(rawUndercut)) ? Number(rawUndercut) : 0));
-    const floorUnitPrice = Math.max(0.00001, Number(marketCfg.floorUnitPrice) || (token === 'USDT' ? 0.002 : 0.0007));
+    const floorUnitPrice = Math.max(0.00001, Number(marketCfg.floorUnitPrice) || (token === 'USDT' ? 0.0004 : 0.00006));
     const floorRelicPrice = Math.max(0.05, Number(marketCfg.floorRelicPrice) || (token === 'USDT' ? 0.8 : 0.14));
 
     const gemCompRef = marketRef.gemDepthRefUnit || marketRef.gemLowestUnit || 0;
@@ -3484,7 +3490,7 @@
   /**
    * 全动态市场参数校准引擎（用于一条龙模式及市场自动跟价）：
    *  - 严格尊重当前结算币种（默认锁定流动性最高的 USDT），绝不擅自跨币种切换导致有价无市或余额分散凑不够提现门槛；
-   *  - 内置严格反钓鱼硬底线（USDT >= 0.0020/钻，BEM >= 0.0003/钻），防止极端低价钓鱼单拉穿保底；
+   *  - 内置极端反钓鱼硬底线（USDT >= 0.0004/钻，BEM >= 0.00006/钻），既防恶意超低价钓鱼拉穿底线，又允许紧跟真实深度的全服行情成交不积压死单；
    *  - 自动算出保底单价、备用单价、最优每单挂卖钻数、圣物保底总价，并自动开启全套市场变现开关。
    */
   function computeDynamicMarketConfig({
@@ -3499,7 +3505,7 @@
     const rate = Number(bemUsd) > 0 ? Number(bemUsd) : Number(chosenBook?.bemUsd) || 7;
 
     const base = computeSmartMarketDefaults(chosenBook || { bemUsd: rate }, chosenToken);
-    const hardFloor = chosenToken === 'USDT' ? 0.002 : 0.0003;
+    const hardFloor = chosenToken === 'USDT' ? 0.0004 : 0.00006;
     const roundUnit = (v) => Number(Math.max(0.00005, v).toFixed(v >= 0.01 ? 4 : 5));
     const floorUnitPrice = roundUnit(Math.max(hardFloor, base.floorUnitPrice));
     const fixedUnitPrice = roundUnit(Math.max(floorUnitPrice * 1.15, base.fixedUnitPrice));

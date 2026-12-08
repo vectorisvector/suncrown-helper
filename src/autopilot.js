@@ -3078,6 +3078,7 @@
         campCfg: cfg.camp,
         caravanEnabled: Boolean(cfg.caravan.enabled),
         presetMode: effectiveMode,
+        rawPresetMode: cfg.presetMode,
         hiredThisNight: runtime.hiredThisNight,
         phase: g.phase,
         gemBound: g.gemBound || 0,

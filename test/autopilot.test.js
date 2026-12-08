@@ -1997,12 +1997,12 @@ test('v4.6.0 full-auto lifecycle (auto->smart->goldfarm), dynamic market selecto
   assert.ok(dynUsdt.floorUnitPrice >= 0.002);
 
   const dynAntiBait = P.computeDynamicMarketConfig({
-    orderBook: { gemLowestUnit: 0.0005, bemUsd: 7 }, // 极端钓鱼低价单
+    orderBook: { gemLowestUnit: 0.0001, bemUsd: 7 }, // 极端钓鱼低价单
     bemUsd: 7,
     currentCfg: { token: 'USDT' }
   });
   assert.equal(dynAntiBait.token, 'USDT');
-  assert.equal(dynAntiBait.floorUnitPrice, 0.002, 'Anti-phishing hard floor must clamp USDT >= 0.002');
+  assert.equal(dynAntiBait.floorUnitPrice, 0.0004, 'Anti-phishing hard floor must clamp USDT >= 0.0004');
 
   const dynBem = P.computeDynamicMarketConfig({
     orderBook: { gemLowestUnit: 0.0007, bemUsd: 7 },
@@ -2730,4 +2730,71 @@ test('v7.0.0 ROI upgrade engine unstarves weapon #31 Pharaoh Scepter & Value/Tim
     weaponCd: 0.42
   });
   assert.equal(passChestOnWayToRock?.id, 31, 'Must hit passing chest at 4.3m before walking to 9m rock');
+});
+
+test('v7.0.2 fixes goldfarm_prep effectiveMode=smart shelter deadlock & adaptive $0.00080 USDT market calibration', () => {
+  // 1. 打金起号期真实调用链路：resolveEffectivePreset 返回 effectiveMode='smart'，rawPresetMode='goldfarm'，protectTradableGems=true，gemBound=0；
+  // 即使 mine/store 可升级且无需钻，也必须立刻特批用少量可交易钻直冲老家 Lv.18，绝不能被卡在 Lv.14/17！
+  const prepSmartMode = P.evaluateCampErrands({
+    shelterLv: 17,
+    barracksLv: 5,
+    weaponIdx: 18,
+    storeLv: 5,
+    mineLv: 5,
+    inv: { wood: 29000, stone: 27000, gold: 11000, gem: 860 },
+    gemBound: 1,
+    protectTradableGems: true,
+    presetMode: 'smart',
+    rawPresetMode: 'goldfarm',
+    squad: [...new Array(6).fill({ t: 'worker' }), ...new Array(10).fill({ t: 'archer' })],
+    squadCap: 18,
+    recruitLv: 11,
+    workers: 6,
+    minersOut: true,
+    campCfg: A.DEFAULT_CONFIG.camp
+  });
+  assert.equal(prepSmartMode.upgradePlan?.action, 'shelter', 'goldfarm_prep with effectiveMode=smart must still upgrade shelter to Lv.18 instead of mine/store or stalling');
+  assert.equal(prepSmartMode.shouldReturnFromField, true);
+
+  // 2. 全服 USDT 盘口回落到 $0.00080/钻时：动态校准自动下调保底至 $0.00064、每单封顶 300 钻 ($0.24, 12.5%税率)，不再死锁 $0.0020 / 1000 钻！
+  const liveBook80 = P.analyzeMarketOrderBook({
+    gemList: [
+      { kind: 'gem', token: 'USDT', qty: 200, price: 16, mine: false, seller: 's1' }, // 0.00080
+      { kind: 'gem', token: 'USDT', qty: 200, price: 16, mine: false, seller: 's2' }, // 0.00080
+      { kind: 'gem', token: 'USDT', qty: 200, price: 17, mine: false, seller: 's3' }  // 0.00085
+    ],
+    token: 'USDT',
+    bemUsd: 7
+  });
+  const dyn80 = P.computeDynamicMarketConfig({ orderBook: liveBook80, bemUsd: 7, currentCfg: { token: 'USDT' } });
+  assert.equal(dyn80.floorUnitPrice, 0.00064);
+  assert.equal(dyn80.batchQty, 300, 'USDT batchQty must cap at 300 gems for fast turnover');
+  assert.equal(dyn80.undercutPct, 0);
+
+  const listPlan = P.planAutoGemListing({
+    enabled: true,
+    shelterLv: 18,
+    invGem: 450,
+    gemBound: 30,
+    marketCfg: dyn80,
+    myListingsCount: 0,
+    marketRef: liveBook80,
+    nowMs: 500000,
+    lastListAtMs: 0
+  });
+  assert.equal(listPlan.shouldList, true);
+  assert.equal(listPlan.qty, 300);
+  assert.equal(listPlan.displayPrice, '0.24');
+
+  // 3. 历史遗留的 $0.0020/钻死单 (800钻/$1.60) 满 15 分钟后必须自动撤单重挂到 $0.00080/钻
+  const repricePlan = P.planMarketReprice({
+    enabled: true,
+    myListings: [{ id: 'old1', kind: 'gem', token: 'USDT', qty: 800, price: 160, status: 'open', at: 0 }],
+    marketRef: liveBook80,
+    marketCfg: { ...dyn80, repriceMinAgeMs: 15 * 60000 },
+    nowMs: 2_000_000,
+    lastRepriceAtMs: 0
+  });
+  assert.equal(repricePlan.shouldReprice, true, 'Stale $0.0020 listing must auto-reprice down to live $0.00080 parity');
+  assert.equal(repricePlan.cancelId, 'old1');
 });

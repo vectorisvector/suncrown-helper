@@ -1,8 +1,8 @@
 {
-  "version": "6.3.2",
-  "tag": "v6.3.2",
-  "releasedAt": "2026-12-08T18:47:40.494Z",
-  "notes": "v6.3.2: 解锁打金起号期 Lv.0->18 老家升阶防卡死、终结缺金买弯刀兵死循环并大幅提升缺金时金矿采集权重、修正 onFix 回滚钻石统计",
+  "version": "6.3.3",
+  "tag": "v6.3.3",
+  "releasedAt": "2026-12-08T18:52:41.857Z",
+  "notes": "v6.3.3: 修复冲级大号外派兵占编每35s回城空转死循环、禁止冲级缺木石金时横穿80m追远宝箱、补齐大号木石金看板上报",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

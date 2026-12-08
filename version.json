@@ -1,8 +1,9 @@
 {
-  "version": "4.2.0",
-  "tag": "v4.2.0",
-  "releasedAt": "2026-12-08T08:43:20.612Z",
-  "notes": "v4.2.0：接入 GitHub 在线版本检测（面板顶部发现新版提示 + 手动查更新）、内置 Mac/Windows 双击一键原地更新脚本，配合免刷新热重载 1 秒升级",
+  "version": "4.2.1",
+  "tag": "v4.2.1",
+  "releasedAt": "2026-12-08T08:54:53.215Z",
+  "notes": "v4.2.1：升级三源并行竞速查更新（jsDelivr CF / Fastly / GitHub Raw）+ 国内 CDN 高速一键更新，解决 Failed to fetch 超时问题",
+  "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"
 }

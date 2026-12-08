@@ -1,8 +1,8 @@
 {
-  "version": "5.0.0",
-  "tag": "v5.0.0",
-  "releasedAt": "2026-12-08T12:04:46.722Z",
-  "notes": "v5.0.0 效率跃迁大版本：精确 Held-Karp 7 钻 TSP 最短环路 + 远角孤钻边际收益剪枝（省 35~45% 跑图 + 避开矿工正在挖的钻）；顺路 4.2m 秒破木箱白嫖 haste 1.4x 疾风加速；打金阶段永久锁定远程神兵(#17反曲弓/#18雷霆法杖/#21连弩)绝不退化巨斧 + 远程守夜安全狙击站位；绿洲驻军计入 awayTroops 彻底消除空转回营",
+  "version": "5.1.0",
+  "tag": "v5.1.0",
+  "releasedAt": "2026-12-08T12:12:57.978Z",
+  "notes": "v5.1.0 极致提效版：全自动绑定钻洗钱机(绑定钻满850自动20连抽+跳过动画+闲置非VIP极品卡自动市价挂卖USDT)；修复打金模式截商队被3兵门槛卡死(保留4弩手+2兵即可秒截)；Lv.20+近战巨斧/毒刃特批绑定钻优先跃迁至#21连弩后永久锁定；3大加速圣物未满5/5前22m顺路必开金宝箱；切图重刷冷却压缩至9s",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

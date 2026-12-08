@@ -1,8 +1,8 @@
 {
-  "version": "4.4.1",
-  "tag": "v4.4.1",
-  "releasedAt": "2026-12-08T10:04:17.475Z",
-  "notes": "v4.4.1：修复自动招矿工上限写死 4 名与推荐面板要求 6 名左右互搏的问题（Lv.12+ 自动补齐至 6 名矿工，且在营 >=4 名矿工时不再因派矿工占绿洲误判推荐）",
+  "version": "4.4.2",
+  "tag": "v4.4.2",
+  "releasedAt": "2026-12-08T10:16:40.705Z",
+  "notes": "v4.4.2：修复赚钱打金模式 3 处隐形收益漏洞——彻底屏蔽主线强行拉回高血戈壁图；后台每 75s 静默刷新大地图数据确保实时发现敌方商队与空闲极品矿绿洲；Lv.18+ 打金模式跳过无收益普通大怪/攻城并连同绑定钻一起省下攒 850 钻 20 连抽洗可卖极品卡",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

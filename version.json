@@ -1,8 +1,8 @@
 {
-  "version": "4.6.0",
-  "tag": "v4.6.0",
-  "releasedAt": "2026-12-08T11:42:20.662Z",
-  "notes": "v4.6.0: 新增【🤖 全自动一条龙】模式(Lv.0-17自动冲级→Lv.18无缝转打金+全动态市场比价择优自动挂卖/重挂/领款)；重构守城招兵配比(停招近战刺客、盾卫限1~2只，主力全招11m射程弩手隔墙嘎嘎守城)；新增【⚡ 多开省电/极省3fps】3D渲染减负模式",
+  "version": "4.6.1",
+  "tag": "v4.6.1",
+  "releasedAt": "2026-12-08T11:45:35.018Z",
+  "notes": "v4.6.1: 修复动态市场调参因 BEM 盘口有价无市而擅自切出 USDT 的问题；拉取盘口带上 &token= 精准过滤本币种前 40 档，锁定 USDT 稳刷（当前 0.0030 行情自动配 250 钻/单，12.0% 零取整损耗）",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

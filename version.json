@@ -1,8 +1,8 @@
 {
-  "version": "6.2.1",
-  "tag": "v6.2.1",
-  "releasedAt": "2026-12-08T16:08:18.428Z",
-  "notes": "v6.2.1 防误触黑屏：面板画质按钮仅在原画/12fps/3fps间循环，0fps无绘仅限后台单池且正常浏览器永不隐藏面板",
+  "version": "6.2.2",
+  "tag": "v6.2.2",
+  "releasedAt": "2026-12-08T16:11:21.510Z",
+  "notes": "v6.2.2 升级模式默认开启每日3次世界首领摸圣物与极品矿（打金模式默认关闭），加宽设置下拉框完整显示选项",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v6.2.1**
+当前最新版本：**v6.2.2**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v6.2.1)
-v6.2.1 防误触黑屏：面板画质按钮仅在原画/12fps/3fps间循环，0fps无绘仅限后台单池且正常浏览器永不隐藏面板
+## 最近更新 (v6.2.2)
+v6.2.2 升级模式默认开启每日3次世界首领摸圣物与极品矿（打金模式默认关闭），加宽设置下拉框完整显示选项

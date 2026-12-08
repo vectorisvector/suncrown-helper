@@ -1,8 +1,8 @@
 {
-  "version": "4.2.1",
-  "tag": "v4.2.1",
-  "releasedAt": "2026-12-08T08:54:53.215Z",
-  "notes": "v4.2.1：升级三源并行竞速查更新（jsDelivr CF / Fastly / GitHub Raw）+ 国内 CDN 高速一键更新，解决 Failed to fetch 超时问题",
+  "version": "4.3.0",
+  "tag": "v4.3.0",
+  "releasedAt": "2026-12-08T09:16:02.445Z",
+  "notes": "v4.3.0：修复大地图攻城到达城下自动点「开打」根治主线#48卡死与战力跳水；新增「💰 赚钱打金」最优双图低血钻矿循环与可交易钻保护；新增高级设置「💰市场」实时行情看板 + 可交易钻/溢出圣物安全自动挂单（默认关、保底防贱卖）+ 闲置极品卡一键市价挂单",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

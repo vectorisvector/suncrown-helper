@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v5.2.5**
+当前最新版本：**v5.2.6**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v5.2.5)
-修复有箭塔黄昏前10秒内沙漠⇄草地1秒来回切图抽搐与双pinSave撞车问题，并新增只读服务端 onFix/409 回滚诊断日志
+## 最近更新 (v5.2.6)
+修复大地图挑战大怪失败后滞留 world.isOpen 导致停帧死锁的问题 + 15秒防滞留看门狗 + 监控台远程自动热更新大号扩展 + 区分竞技场与停帧状态

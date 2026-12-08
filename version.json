@@ -1,8 +1,8 @@
 {
-  "version": "5.2.5",
-  "tag": "v5.2.5",
-  "releasedAt": "2026-12-08T14:46:17.864Z",
-  "notes": "修复有箭塔黄昏前10秒内沙漠⇄草地1秒来回切图抽搐与双pinSave撞车问题，并新增只读服务端 onFix/409 回滚诊断日志",
+  "version": "5.2.6",
+  "tag": "v5.2.6",
+  "releasedAt": "2026-12-08T14:51:06.044Z",
+  "notes": "修复大地图挑战大怪失败后滞留 world.isOpen 导致停帧死锁的问题 + 15秒防滞留看门狗 + 监控台远程自动热更新大号扩展 + 区分竞技场与停帧状态",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v7.2.0**
+当前最新版本：**v7.3.0**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v7.2.0)
-v7.2.0: 方案A全图抢高阶大怪刷钻引擎上线！smart高战号默认开启 world.bossMode=hunt，后台5区块静默轮扫+WS推送实时秒抢Lv.7-10大怪(按战力安全击杀线+残血Lv.9/10优先收割+每小时40次智能配额节奏)，绝不打开大地图冻结挖矿；打金号保持稳产现金流
+## 最近更新 (v7.3.0)
+v7.3.0: 集群原子互斥抢怪锁+21号共享全图大怪雷达(彻底消除自己人撞怪0钻)；兵营自动换装斧王(20DPS)+火法师(10DPS)2.4倍爆发队；竞技场100%集火Boss秒杀；高EV小时配额节拍(前20分抢Lv.7+、20分后补Lv.6、40分后补Lv.5)

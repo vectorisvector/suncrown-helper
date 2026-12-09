@@ -250,8 +250,10 @@ const TELEMETRY_EXPR = `(() => {
   const hudWep = (document.querySelector('.wep-name, [data-wep], .weapon-name')?.textContent || '').trim();
   const hudNick = (document.querySelector('.hud-name, .player-name')?.textContent || '').trim();
 
+  const zone = Number(refs?.net?.zone || refs?.world?.net?.zone || g.zone || 0) || null;
   return {
     pageState: 'playing',
+    zone,
     extVersion: window.__SC_EXT_VERSION__ || null,
     enabled: Boolean(cfg.enabled),
     presetMode: cfg.presetMode || 'goldfarm',

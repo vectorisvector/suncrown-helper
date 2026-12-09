@@ -596,6 +596,13 @@
   .seal-prep { background: var(--lapis-soft); border: 1px solid var(--lapis-border); color: var(--lapis); }
   .seal-live { background: var(--jade-soft); border: 1px solid var(--jade-border); color: var(--jade); }
   .seal-off { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--ink-3); }
+  .zone-chip {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 1px 6px; border-radius: 5px;
+    font-size: 10.5px; font-weight: 600; line-height: 1.35;
+    background: var(--lapis-soft); border: 1px solid var(--lapis-border);
+    color: var(--lapis); white-space: nowrap; flex-shrink: 0;
+  }
 
   .wep-badge {
     display: inline-flex;
@@ -1255,6 +1262,12 @@ function wepBadge(a) {
   return `<span class="wep-badge" style="--wc:${wc}" title="${tip}">${a.isRanged ? BOW_SVG : SWORD_SVG}${esc(a.weaponName || '空手')}</span>`;
 }
 
+function zoneBadge(a) {
+  const z = Number(a?.zone);
+  if (!Number.isFinite(z) || z <= 0) return '';
+  return `<span class="zone-chip num" title="所在服务器分区：第 ${z} 区">${z}区</span>`;
+}
+
 function stateHtml(a) {
   if (!a.running) return '<span class="st-inline"><span class="st-gem pause"></span>休眠</span>';
   if (a.pageState !== 'playing') {
@@ -1378,7 +1391,16 @@ function renderAll() {
   issChip.textContent = issues.length;
   issChip.className = 'cnt-chip num' + (issues.length ? ' alert' : '');
 
-  document.getElementById('fHost').textContent = `${h.hostname} · Load ${h.load1} / ${h.load5}`;
+  const zoneCounts = {};
+  for (const a of accs) {
+    const z = Number(a?.zone);
+    if (Number.isFinite(z) && z > 0) zoneCounts[z] = (zoneCounts[z] || 0) + 1;
+  }
+  const zoneSumText = Object.entries(zoneCounts)
+    .sort((a, b) => Number(a[0]) - Number(b[0]))
+    .map(([z, c]) => `${z}区×${c}`)
+    .join(' / ');
+  document.getElementById('fHost').textContent = `${h.hostname} · Load ${h.load1} / ${h.load5}${zoneSumText ? ' · 分区 ' + zoneSumText : ''}`;
   const lantern = (ok, label) => `<span class="lantern" style="color:${ok ? 'var(--jade)' : 'var(--cinnabar)'}"><i></i>${label}</span>`;
   document.getElementById('fBridges').innerHTML = lantern(h.proxyBridge1Up, '1~10') + lantern(h.proxyBridge2Up, '11~20') + lantern(h.proxyBridge3Up, '21~40');
   document.getElementById('fPrice').textContent = s.latestGemUnit
@@ -1410,6 +1432,7 @@ function renderEmperorPlaque(m) {
         <div>
           <div class="emp-name-row">
             <span class="emp-name">♛ ${esc(m.nickname || 'Pe')}</span>
+            ${zoneBadge(m)}
             ${modeSeal(m.presetMode, m.autoPhaseTag)}
           </div>
           <div class="emp-sub">${stateHtml(m)} <span style="opacity:.4">·</span> <span>君主亲征</span></div>
@@ -1470,7 +1493,8 @@ function getFilteredList() {
       (a.exitIp || '').toLowerCase().includes(q) ||
       (a.actionText || '').toLowerCase().includes(q) ||
       (a.weaponName || '').toLowerCase().includes(q) ||
-      (a.mapName || '').toLowerCase().includes(q)
+      (a.mapName || '').toLowerCase().includes(q) ||
+      (a.zone ? `${a.zone}区 s${a.zone} zone:${a.zone}` : '').includes(q)
     );
   }
 
@@ -1520,7 +1544,7 @@ function renderHeroCard(a) {
             <strong>${playing ? a.lv : '—'}</strong>
           </div>
           <div class="hc-name-wrap">
-            <div class="hc-name"><span class="hc-idx num">#${a.window}</span><span>${esc(a.nickname)}</span></div>
+            <div class="hc-name"><span class="hc-idx num">#${a.window}</span>${zoneBadge(a)}<span>${esc(a.nickname)}</span></div>
             <div class="hc-sub">${stateHtml(a)}</div>
           </div>
         </div>
@@ -1576,7 +1600,7 @@ function renderChronicleTable(list) {
         <div class="acc-cell">
           <span class="idx-chip num">#${a.window}</span>
           <div>
-            <div class="acc-name">${esc(a.nickname)}</div>
+            <div class="acc-name" style="display:flex;align-items:center;gap:6px;">${esc(a.nickname)} ${zoneBadge(a)}</div>
             <div class="sub-txt num">${esc(a.exitIp)}</div>
           </div>
         </div>
@@ -1681,7 +1705,7 @@ function renderDrawerBody(win, forceShot = false) {
   const combatCnt = Math.max(0, (a.squadLen || 0) - (a.workers || 0));
 
   document.getElementById('drawerTitle').innerHTML =
-    `<span class="idx-chip num">${isMain ? '♛ 君主' : '#' + a.window}</span> <span>${esc(a.nickname)}</span> ${playing ? modeSeal(a.presetMode, a.autoPhaseTag) : ''}`;
+    `<span class="idx-chip num">${isMain ? '♛ 君主' : '#' + a.window}</span> ${zoneBadge(a)} <span>${esc(a.nickname)}</span> ${playing ? modeSeal(a.presetMode, a.autoPhaseTag) : ''}`;
 
   const hadShot = Boolean(document.getElementById('drawerShotImg'));
   const showShot = !isMain && a.running && (forceShot || hadShot);

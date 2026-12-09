@@ -1,8 +1,8 @@
 {
-  "version": "7.3.0",
-  "tag": "v7.3.0",
-  "releasedAt": "2026-12-09T09:34:52.268Z",
-  "notes": "v7.3.0: 集群原子互斥抢怪锁+21号共享全图大怪雷达(彻底消除自己人撞怪0钻)；兵营自动换装斧王(20DPS)+火法师(10DPS)2.4倍爆发队；竞技场100%集火Boss秒杀；高EV小时配额节拍(前20分抢Lv.7+、20分后补Lv.6、40分后补Lv.5)",
+  "version": "7.3.1",
+  "tag": "v7.3.1",
+  "releasedAt": "2026-12-09T09:37:32.158Z",
+  "notes": "v7.3.1: monitor-server CDP中心排他派单(1.5s汇总20号共享雷达、严格1怪仅派1个空闲高战号，零代理零CORS彻底杜绝自己人撞怪)",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

@@ -1,8 +1,8 @@
 {
-  "version": "7.1.0",
-  "tag": "v7.1.0",
-  "releasedAt": "2026-12-09T08:53:35.594Z",
-  "notes": "v7.1.0: 冲级模式 (smart) 默认开启溢余钻平滑变现（按当前等级动态留足未来2级老家+2级武器+兵营与招兵缓冲钻，不护钻不锁级不抽卡；超出部分 0% 平价跟挂 USDT，单号最多同时挂 1 单防砸盘 + 自动防压价重挂）",
+  "version": "7.2.0",
+  "tag": "v7.2.0",
+  "releasedAt": "2026-12-09T09:22:50.629Z",
+  "notes": "v7.2.0: 方案A全图抢高阶大怪刷钻引擎上线！smart高战号默认开启 world.bossMode=hunt，后台5区块静默轮扫+WS推送实时秒抢Lv.7-10大怪(按战力安全击杀线+残血Lv.9/10优先收割+每小时40次智能配额节奏)，绝不打开大地图冻结挖矿；打金号保持稳产现金流",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

@@ -5218,7 +5218,7 @@
           nickname: String(runtime.config.ui?.monitorLabel || '').trim() || 'Pe',
           sourceLabel: '本机大号',
           pageState: 'playing',
-          zone: Number(refs.net?.zone || refs.world?.net?.zone || g.zone || 0) || null,
+          zone: Number(refs.world?.user?.zone || refs.net?.zone || refs.world?.net?.zone || g.zone || 0) || null,
           extVersion: EXT_VERSION,
           enabled: Boolean(runtime.config.enabled),
           presetMode: runtime.config.presetMode || 'auto',

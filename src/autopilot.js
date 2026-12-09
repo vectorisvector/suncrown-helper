@@ -19,7 +19,7 @@
   'use strict';
 
   const DEFAULT_CONFIG = {
-    version: 40,
+    version: 41,
     enabled: false,
     presetMode: 'goldfarm', // 双模式精简架构：'smart' (🚀 升级) | 'goldfarm' (💰 打金，含 Lv.0-17 护钻起号 -> Lv.18+ 自动变现)
     // 采集设置
@@ -226,18 +226,25 @@
     cfg.world.autoRobCaravan = true;
 
     if (mode === 'smart') {
-      // 🚀 升级模式：全力冲老家/兵营/武器/主线/高阶新图，关闭市场卖钻、不锁 Lv.18；默认开每日 3 次世界首领摸圣物与极品矿
+      // 🚀 升级模式：全力冲老家/兵营/武器/主线/高阶新图，不锁 Lv.18；默认开每日 3 次世界首领；
+      // 同时默认开启「溢余钻平滑变现」：动态留足未来 2 级老家+武器+招兵钻，超出部分 0% 平价卖 USDT 且单号最多挂 1 单防砸盘
       cfg.gather.hungerThreshold = Math.max(38, Number(cfg.gather.hungerThreshold) || 38);
       cfg.chapterSwitch.harvestCycle = false;
       cfg.world.bossMode = 'quest';
       cfg.world.autoWorldBoss = true;
       if (cfg.market) {
-        cfg.market.dynamicAuto = false;
-        cfg.market.autoSellGem = false;
+        cfg.market.dynamicAuto = true;
+        cfg.market.token = 'USDT';
+        cfg.market.priceMode = 'follow_market';
+        cfg.market.undercutPct = 0;
+        cfg.market.repriceMinAgeMin = 15;
+        cfg.market.reserveGems = 600;
+        cfg.market.maxListings = 1;
+        cfg.market.autoSellGem = true;
+        cfg.market.autoReprice = true;
         cfg.market.autoSellRelic = false;
         cfg.market.autoSellCard = false;
         cfg.market.autoGacha20 = false;
-        cfg.market.autoReprice = false;
         cfg.market.protectTradableGems = false;
       }
     } else {
@@ -1936,18 +1943,25 @@
         if (mCfg && hasLiveGemBook && (runtime.config.presetMode === 'goldfarm' || mCfg.dynamicAuto) && lvNow >= F.MARKET_CFG.MIN_SELL_HOME_LV) {
           const prevFloor = Number(mCfg.floorUnitPrice) || 0;
           const prevBatch = Number(mCfg.batchQty) || 0;
+          const prevReserve = Number(mCfg.reserveGems) || 0;
           const dyn = P.computeDynamicMarketConfig({
             orderBook,
             bemUsd,
-            currentCfg: { ...mCfg, token }
+            currentCfg: { ...mCfg, token },
+            presetMode: runtime.config.presetMode,
+            shelterLv: lvNow,
+            weaponIdx: refs.game?.hero?.w || 0,
+            barracksLv: refs.game?.barracks || 0
           });
           Object.assign(mCfg, dyn);
           const changed =
             Math.abs(prevFloor - dyn.floorUnitPrice) > Math.max(0.00005, prevFloor * 0.03) ||
-            prevBatch !== dyn.batchQty;
+            prevBatch !== dyn.batchQty ||
+            prevReserve !== dyn.reserveGems;
           if (changed) {
             persistConfig();
-            addLog(`🤖 动态市场校准：${dyn.token} · 保底 ${dyn.floorUnitPrice} · 每单 ${dyn.batchQty} 钻`);
+            const resNote = dyn.reserveGems > 0 ? ` · 安全留底 ${dyn.reserveGems} 钻` : '';
+            addLog(`🤖 动态市场校准：${dyn.token} · 保底 ${dyn.floorUnitPrice} · 每单 ${dyn.batchQty} 钻${resNote}`);
           }
         }
         const awayCardIds = Array.isArray(awayRes?.cards) ? awayRes.cards : [];
@@ -2021,13 +2035,28 @@
         return false;
       }
       const mCfg = runtime.config.market || DEFAULT_CONFIG.market;
+      const isSmartSurplus = runtime.config.presetMode === 'smart' && Boolean(mCfg.dynamicAuto);
+      const effectiveMarketCfg = isSmartSurplus
+        ? {
+            ...mCfg,
+            reserveGems: Math.max(
+              Number(mCfg.reserveGems) || 0,
+              P.computeSmartGemReserve({
+                shelterLv: g.shelter?.lv || 0,
+                weaponIdx: g.hero?.w || 0,
+                barracksLv: g.barracks || 0
+              })
+            ),
+            maxListings: Math.max(1, Math.min(Number(mCfg.maxListings) || 1, 1))
+          }
+        : mCfg;
       const plan = P.planAutoGemListing({
-        enabled: Boolean(mCfg.autoSellGem),
+        enabled: Boolean(effectiveMarketCfg.autoSellGem),
         manual,
         shelterLv: g.shelter?.lv || 0,
         invGem: g.inv?.gem || 0,
         gemBound: g.gemBound || 0,
-        marketCfg: mCfg,
+        marketCfg: effectiveMarketCfg,
         myListingsCount: snap.listings.length,
         marketRef: snap.orderBook,
         nowMs: Date.now(),
@@ -2197,7 +2226,8 @@
       const mCfg = runtime.config.market;
       if (!mCfg || g.arena || g.down || !canNetworkAction() || runtime.marketBusy) return;
       const uiOnMarketTab = Boolean(runtime.config.ui?.showAdvanced && runtime.config.ui?.advTab === 'market');
-      const isAutoLv18 = (runtime.config.presetMode === 'goldfarm' || mCfg.dynamicAuto) && (g.shelter?.lv || 0) >= F.MARKET_CFG.MIN_SELL_HOME_LV;
+      const isGoldfarmLv18 = runtime.config.presetMode === 'goldfarm' && (g.shelter?.lv || 0) >= F.MARKET_CFG.MIN_SELL_HOME_LV;
+      const isAutoLv18 = (isGoldfarmLv18 || Boolean(mCfg.dynamicAuto)) && (g.shelter?.lv || 0) >= F.MARKET_CFG.MIN_SELL_HOME_LV;
       const autoOn = Boolean(isAutoLv18 || mCfg.autoSellGem || mCfg.autoSellRelic || mCfg.autoSellCard || mCfg.autoGacha20 || mCfg.autoReprice);
       if (!autoOn && !uiOnMarketTab) return;
 
@@ -2218,8 +2248,8 @@
       if ((g.shelter?.lv || 0) < F.MARKET_CFG.MIN_SELL_HOME_LV) return;
       if (now < (runtime.marketFailUntil || 0)) return;
 
-      // 绑定钻洗钱机：严格校验「绑定钻 >= 850」(绝不动用可交易钻) 自动 20 连抽洗可卖极品卡！
-      if ((mCfg.autoGacha20 || isAutoLv18) && typeof g.draw === 'function' && !g.drawPending) {
+      // 绑定钻洗钱机：严格校验「绑定钻 >= 850」(绝不动用可交易钻) 自动 20 连抽洗可卖极品卡（仅打金模式默认开启，冲级模式留钻升级）
+      if ((mCfg.autoGacha20 || isGoldfarmLv18) && typeof g.draw === 'function' && !g.drawPending) {
         const gSplit = P.computeTradableGems(g.inv?.gem || 0, g.gemBound || 0);
         if (gSplit.bound >= F.GACHA_PACKS[20] && now - (runtime.lastGachaAt || 0) > 30000) {
           runtime.lastGachaAt = now;
@@ -2258,7 +2288,7 @@
           const didRelic = await triggerRelicListing(g, false);
           if (didRelic) return;
         }
-        if ((mCfg.autoSellCard || isAutoLv18) && runtime.marketSnapshot) {
+        if ((mCfg.autoSellCard || isGoldfarmLv18) && runtime.marketSnapshot) {
           const snap = runtime.marketSnapshot;
           const tok = mCfg.token === 'BEM' ? 'BEM' : 'USDT';
           const maxL = Math.max(1, Math.min(30, Number(mCfg.maxListings) || 10));
@@ -4781,7 +4811,7 @@
             ? '💰 打金模式 · 起号冲刺 Lv.18'
             : '💰 打金模式 · 全速刷钻卖 USDT';
           const desc = !isGf
-            ? '持续升级老家/兵营/武器与推进主线开新图，不自动卖钻'
+            ? '持续升级老家/兵营/武器与推进主线开新图，动态留足升级钻后溢余自动平价卖 USDT（每次限 1 单防砸盘）'
             : isPrep
             ? '未满 Lv.18 前全程保护可交易钻速冲，达标后自动锁级刷钻并挂单卖 USDT'
             : '已锁 Lv.18 与远程武器，双图秒切刷钻 + 0% 平价防互卷自动变现 USDT';

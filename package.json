@@ -1,6 +1,6 @@
 {
   "name": "suncrown-helper",
-  "version": "7.0.2",
+  "version": "7.1.0",
   "description": "Suncrown (烈日王城) 本地合规自动化 Chrome 扩展与离线逻辑回归测试套件",
   "scripts": {
     "build": "node scripts/build-extension.js",

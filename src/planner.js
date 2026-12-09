@@ -3488,17 +3488,41 @@
   }
 
   /**
-   * 全动态市场参数校准引擎（用于一条龙模式及市场自动跟价）：
+   * 冲级模式动态安全留底计算器：
+   *  - 实时按当前老家/武器/兵营等级估算「未来 2 级老家 + 2 级武器 + 1 级兵营 + 招兵应急」所需钻石，并加 8% 安全余量、向上取整到 50 钻（最低 400 钻）；
+   *  - 确保冲级号在自动卖掉溢余可交易钻的同时，绝不耽误 1 秒升级或锻造！
+   */
+  function computeSmartGemReserve({ shelterLv = 0, weaponIdx = 0, barracksLv = 0 } = {}) {
+    const lv = Math.max(0, Math.floor(Number(shelterLv) || 0));
+    const wIdx = Math.max(0, Math.floor(Number(weaponIdx) || 0));
+    const bLv = Math.max(0, Math.floor(Number(barracksLv) || 0));
+    const sh1 = lv < F.MAX_SHELTER_LV ? Number(F.shelterUpgradeCost(lv + 1)?.gem) || 0 : 0;
+    const sh2 = lv + 1 < F.MAX_SHELTER_LV ? Number(F.shelterUpgradeCost(lv + 2)?.gem) || 0 : 0;
+    const w1 = wIdx < F.MAX_WEAPON_IDX ? Number(F.weaponCost(wIdx)?.gem) || 0 : 0;
+    const w2 = wIdx + 1 < F.MAX_WEAPON_IDX ? Number(F.weaponCost(wIdx + 1)?.gem) || 0 : 0;
+    const b1 = Number(F.barracksCost(bLv + 1)?.gem) || 0;
+    const hireBuf = 50;
+    const raw = (sh1 + sh2 + w1 + w2 + b1 + hireBuf) * 1.08;
+    return Math.max(400, Math.ceil(raw / 50) * 50);
+  }
+
+  /**
+   * 全动态市场参数校准引擎（支持打金 goldfarm 与冲级 smart 溢余变现双模式）：
    *  - 严格尊重当前结算币种（默认锁定流动性最高的 USDT），绝不擅自跨币种切换导致有价无市或余额分散凑不够提现门槛；
    *  - 内置极端反钓鱼硬底线（USDT >= 0.0004/钻，BEM >= 0.00006/钻），既防恶意超低价钓鱼拉穿底线，又允许紧跟真实深度的全服行情成交不积压死单；
-   *  - 自动算出保底单价、备用单价、最优每单挂卖钻数、圣物保底总价，并自动开启全套市场变现开关。
+   *  - 打金模式 (goldfarm)：护钻锁级、0 留底、最多 10 单、全开卖钻/卖圣物/卖卡/20连抽；
+   *  - 冲级模式 (smart)：不护钻不锁级、按当前等级动态留底 (computeSmartGemReserve)、单号最多同时挂 1 单平滑出货不砸盘，仅自动卖溢余钻与防压价重挂。
    */
   function computeDynamicMarketConfig({
     orderBook = null,
     orderBookUsdt = null,
     orderBookBem = null,
     bemUsd = 7,
-    currentCfg = {}
+    currentCfg = {},
+    presetMode = 'goldfarm',
+    shelterLv = 0,
+    weaponIdx = 0,
+    barracksLv = 0
   } = {}) {
     const chosenToken = currentCfg?.token === 'BEM' ? 'BEM' : 'USDT';
     const chosenBook = orderBook || (chosenToken === 'BEM' ? orderBookBem : orderBookUsdt);
@@ -3509,25 +3533,26 @@
     const roundUnit = (v) => Number(Math.max(0.00005, v).toFixed(v >= 0.01 ? 4 : 5));
     const floorUnitPrice = roundUnit(Math.max(hardFloor, base.floorUnitPrice));
     const fixedUnitPrice = roundUnit(Math.max(floorUnitPrice * 1.15, base.fixedUnitPrice));
+    const isSmart = presetMode === 'smart';
 
     return {
       ...currentCfg,
       dynamicAuto: true,
       autoSellGem: true,
-      autoSellRelic: true,
-      autoSellCard: true,
-      autoGacha20: true,
+      autoSellRelic: isSmart ? Boolean(currentCfg?.autoSellRelic) : true,
+      autoSellCard: isSmart ? Boolean(currentCfg?.autoSellCard) : true,
+      autoGacha20: isSmart ? false : true,
       autoReprice: true,
-      protectTradableGems: true,
+      protectTradableGems: isSmart ? false : true,
       token: chosenToken,
       priceMode: 'follow_market',
       undercutPct: 0, // 全员 0% 平价排队防互卷砸盘
       repriceMinAgeMin: 15,
       floorUnitPrice,
       fixedUnitPrice,
-      reserveGems: 0,
+      reserveGems: isSmart ? computeSmartGemReserve({ shelterLv, weaponIdx, barracksLv }) : 0,
       batchQty: base.batchQty,
-      maxListings: 10,
+      maxListings: isSmart ? 1 : 10,
       relicPolicy: 'overflow5',
       floorRelicPrice: base.floorRelicPrice
     };
@@ -3644,6 +3669,7 @@
     evaluateWorldBossParticipation,
     recommendModeAndActions,
     resolveEffectivePreset,
+    computeSmartGemReserve,
     computeDynamicMarketConfig
   };
 });

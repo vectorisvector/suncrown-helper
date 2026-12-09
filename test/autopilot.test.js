@@ -2798,3 +2798,105 @@ test('v7.0.2 fixes goldfarm_prep effectiveMode=smart shelter deadlock & adaptive
   assert.equal(repricePlan.shouldReprice, true, 'Stale $0.0020 listing must auto-reprice down to live $0.00080 parity');
   assert.equal(repricePlan.cancelId, 'old1');
 });
+
+test('v7.1.0 smart mode enables surplus USDT gem auto-sell with dynamic upgrade reserve & maxListings=1', () => {
+  // 1. 动态安全留底随等级递增（未来2级老家+2级武器+兵营+招兵缓冲，最低400）
+  const r18 = P.computeSmartGemReserve({ shelterLv: 18, weaponIdx: 18, barracksLv: 5 });
+  const r39 = P.computeSmartGemReserve({ shelterLv: 39, weaponIdx: 36, barracksLv: 12 });
+  const r44 = P.computeSmartGemReserve({ shelterLv: 44, weaponIdx: 38, barracksLv: 13 });
+  assert.equal(r18, 400);
+  assert.ok(r39 >= 600 && r39 <= 700, `Lv.39 reserve should be ~650, got ${r39}`);
+  assert.ok(r44 > r39, `Lv.44 reserve (${r44}) must grow above Lv.39 (${r39})`);
+
+  // 2. applyPresetToConfig('smart') 默认开启溢余钻变现，绝不锁钻不抽卡不乱卖圣物/卡，且单号最多挂 1 单
+  const smartCfg = A.applyPresetToConfig(JSON.parse(JSON.stringify(A.DEFAULT_CONFIG)), 'smart');
+  assert.equal(smartCfg.market.dynamicAuto, true);
+  assert.equal(smartCfg.market.autoSellGem, true);
+  assert.equal(smartCfg.market.autoReprice, true);
+  assert.equal(smartCfg.market.protectTradableGems, false, 'smart mode must never block upgrades from spending tradable gems');
+  assert.equal(smartCfg.market.autoSellRelic, false);
+  assert.equal(smartCfg.market.autoSellCard, false);
+  assert.equal(smartCfg.market.autoGacha20, false);
+  assert.equal(smartCfg.market.maxListings, 1);
+
+  // 3. computeDynamicMarketConfig(presetMode='smart') 保留不护钻/不抽卡/maxListings=1 并动态算留底
+  const liveBook130 = P.analyzeMarketOrderBook({
+    gemList: [
+      { kind: 'gem', token: 'USDT', qty: 300, price: 39, mine: false, seller: 's1' }, // 0.00130
+      { kind: 'gem', token: 'USDT', qty: 300, price: 39, mine: false, seller: 's2' }
+    ],
+    token: 'USDT',
+    bemUsd: 7
+  });
+  const dynSmart = P.computeDynamicMarketConfig({
+    orderBook: liveBook130,
+    bemUsd: 7,
+    currentCfg: smartCfg.market,
+    presetMode: 'smart',
+    shelterLv: 39,
+    weaponIdx: 36,
+    barracksLv: 12
+  });
+  assert.equal(dynSmart.protectTradableGems, false);
+  assert.equal(dynSmart.autoGacha20, false);
+  assert.equal(dynSmart.autoSellRelic, false);
+  assert.equal(dynSmart.autoSellCard, false);
+  assert.equal(dynSmart.maxListings, 1);
+  assert.equal(dynSmart.reserveGems, r39);
+  assert.equal(dynSmart.batchQty, 300);
+
+  // 4. 囤 1,500 钻的 Lv.39 冲级号：0 单时立刻挂 300 钻 @ $0.39；已有 1 单时不连发防砸盘；钻低于留底+300 时停卖保冲级
+  const sellOk = P.planAutoGemListing({
+    enabled: true,
+    shelterLv: 39,
+    invGem: 1500,
+    gemBound: 50,
+    marketCfg: dynSmart,
+    myListingsCount: 0,
+    marketRef: liveBook130,
+    nowMs: 500000,
+    lastListAtMs: 0
+  });
+  assert.equal(sellOk.shouldList, true);
+  assert.equal(sellOk.qty, 300);
+  assert.equal(sellOk.displayPrice, '0.39');
+
+  const capAt1 = P.planAutoGemListing({
+    enabled: true,
+    shelterLv: 39,
+    invGem: 1500,
+    gemBound: 50,
+    marketCfg: dynSmart,
+    myListingsCount: 1,
+    marketRef: liveBook130,
+    nowMs: 500000,
+    lastListAtMs: 0
+  });
+  assert.equal(capAt1.shouldList, false);
+  assert.equal(capAt1.reason, 'max_listings');
+
+  const keepUpgradeReserve = P.planAutoGemListing({
+    enabled: true,
+    shelterLv: 39,
+    invGem: r39 + 200,
+    gemBound: 0,
+    marketCfg: dynSmart,
+    myListingsCount: 0,
+    marketRef: liveBook130,
+    nowMs: 500000,
+    lastListAtMs: 0
+  });
+  assert.equal(keepUpgradeReserve.shouldList, false);
+  assert.equal(keepUpgradeReserve.reason, 'insufficient_tradable_gems');
+
+  // 5. 从 v40 升级到 v41 自动迁移旧 smart 配置开启溢余卖钻
+  const migrated = A.migrateSavedConfig(A.DEFAULT_CONFIG, {
+    version: 40,
+    presetMode: 'smart',
+    market: { autoSellGem: false, dynamicAuto: false }
+  });
+  assert.equal(migrated.version, 41);
+  assert.equal(migrated.market.autoSellGem, true);
+  assert.equal(migrated.market.maxListings, 1);
+  assert.equal(migrated.market.protectTradableGems, false);
+});

@@ -807,7 +807,7 @@ function readJsonBody(req) {
   });
 }
 
-// 集群大怪共享雷达 + 原子互斥抢怪锁（每只大怪严格仅派 1 个我方高战号独占开打，彻底杜绝自己人内斗！）
+// 集群大怪共享雷达 + 原子互斥抢怪锁 + CDP 中心排他派单（每只大怪严格仅派 1 个我方高战号独占开打，零代理零 CORS 彻底杜绝自己人内斗！）
 const bossRadar = new Map(); // id -> { id, lv, hp, max, x, y, region, seenAt }
 const bossClaims = new Map(); // id -> { owner, claimedAt, until }
 const bossDeadUntil = new Map(); // id -> timestamp (墓碑防陈旧扫描复活已死大怪)
@@ -821,6 +821,141 @@ function pruneBossBroker(now) {
   }
   for (const [id, until] of bossDeadUntil.entries()) {
     if (until <= now) bossDeadUntil.delete(id);
+  }
+}
+
+let bossCoordBusy = false;
+async function bossCoordTick() {
+  if (bossCoordBusy) return;
+  if (!pool.findPoolPid()) return;
+  bossCoordBusy = true;
+  try {
+    const poolMap = pool.readTargetsMap();
+    const snap = statusCache.data;
+    const smartWindows = (snap?.accounts || [])
+      .filter((a) => a && a.window > 0 && a.presetMode !== 'goldfarm' && a.pageState === 'playing' && a.enabled)
+      .map((a) => a.window);
+    if (!smartWindows.length) return;
+
+    const now = Date.now();
+    pruneBossBroker(now);
+    const min = new Date(now).getMinutes();
+
+    // 1) 并行拉取所有高战池内号的本地大怪缓存 + 空闲状态，并开启中心协同标记
+    const states = await Promise.all(
+      smartWindows.map(async (w) => {
+        const pe = poolMap[String(w)];
+        if (!pe?.targetId) return null;
+        try {
+          const r = await pool.evalOnTargetMux(
+            pe.targetId,
+            `(() => {
+              const ctx = window.__SC_AP_CTX__;
+              const rt = ctx?.runtime;
+              const g = window.__SC_REFS__?.game;
+              if (!rt || !g) return null;
+              window.__SC_FLEET_BOSS_COORD__ = Date.now();
+              const cache = rt.worldBossCache || {};
+              const fresh = Object.values(cache).filter(b => b && b.hp > 0 && Date.now() - (b._seenAt || 0) <= 35000)
+                .map(b => ({ id: b.id, lv: b.lv, hp: b.hp, max: b.max, x: b.x, y: b.y, region: b.region }));
+              const dead = Array.isArray(rt.bossDeadReport) ? rt.bossDeadReport.splice(0, 20) : [];
+              const combatAllies = (g.squad || []).filter(u => u && (u.hp == null || u.hp > 0) && u.t !== 'worker').length;
+              const heroHpOk = (g.hero?.hp ?? 100) / Math.max(1, g.maxHp || 100) >= 0.72;
+              const squadOk = (g.squad?.length || 0) >= Math.max(4, Math.floor((g.cap || 0) * 0.65));
+              const ready = rt.config?.enabled && rt.config?.world?.bossMode === 'hunt' &&
+                g.phase === 'day' && (g.left || 0) >= 18 && !g.arena && !g.down && g.leftVillage &&
+                Date.now() >= (rt.bossHourUntil || 0) &&
+                Date.now() - (rt.lastBossFightAt || 0) >= 4200 &&
+                !window.__SC_ASSIGNED_BOSS__ &&
+                heroHpOk && squadOk && combatAllies >= 6;
+              return {
+                w: ${w},
+                lv: g.shelter?.lv || 1,
+                power: Number(g.power) || 0,
+                ready,
+                failedIds: Object.entries(rt.failedBossUntil || {}).filter(([,t]) => t > Date.now()).map(([k]) => String(k)),
+                fresh,
+                dead
+              };
+            })()`,
+            1800
+          );
+          return r ? { ...r, targetId: pe.targetId } : null;
+        } catch {
+          return null;
+        }
+      })
+    );
+
+    const valid = states.filter(Boolean);
+    // 2) 汇总全队 20 个号的墓碑与新鲜大怪到共享雷达
+    for (const s of valid) {
+      for (const did of s.dead || []) {
+        const k = String(did);
+        bossRadar.delete(k);
+        bossClaims.delete(k);
+        bossDeadUntil.set(k, now + 18000);
+      }
+    }
+    for (const s of valid) {
+      for (const b of s.fresh || []) {
+        const k = String(b.id);
+        if ((bossDeadUntil.get(k) || 0) > now) continue;
+        const prev = bossRadar.get(k);
+        bossRadar.set(k, {
+          ...b,
+          hp: prev ? Math.min(prev.hp, Number(b.hp) || 0) : Number(b.hp) || 0,
+          seenAt: now,
+        });
+      }
+    }
+    pruneBossBroker(now);
+
+    // 3) 筛选全部空闲高战号（按战力从高到低），给每只未锁定的达标大怪严格派发 1 个独占账号！
+    const readyAccs = valid.filter((s) => s.ready).sort((a, b) => (b.power || 0) - (a.power || 0));
+    if (!readyAccs.length || !bossRadar.size) return;
+
+    const allBosses = Array.from(bossRadar.values()).sort((a, b) => (b.lv - a.lv) || (a.hp - b.hp));
+    const dispatches = [];
+    for (const acc of readyAccs) {
+      const estKillableHp = Math.max(25000, (acc.power || 0) * 3.2);
+      const baseMinLv = acc.lv >= 32 ? 7 : acc.lv >= 24 ? 6 : acc.lv >= 18 ? 5 : 1;
+      const effectiveMinLv = min >= 40 ? Math.max(1, baseMinLv - 2) : min >= 20 ? Math.max(1, baseMinLv - 1) : baseMinLv;
+      const failSet = new Set(acc.failedIds || []);
+      let picked = null;
+      for (const b of allBosses) {
+        const k = String(b.id);
+        if ((bossDeadUntil.get(k) || 0) > now) continue;
+        const curClaim = bossClaims.get(k);
+        if (curClaim && curClaim.until > now) continue;
+        if (failSet.has(k)) continue;
+        if ((b.lv || 1) < effectiveMinLv) continue;
+        if ((b.hp || 0) > estKillableHp) continue;
+        picked = b;
+        break;
+      }
+      if (picked) {
+        const k = String(picked.id);
+        bossClaims.set(k, { owner: `pool_${acc.w}`, claimedAt: now, until: now + 22000 });
+        dispatches.push({ acc, boss: picked, effectiveMinLv });
+      }
+    }
+
+    if (dispatches.length) {
+      await Promise.all(
+        dispatches.map(({ acc, boss, effectiveMinLv }) =>
+          pool
+            .evalOnTargetMux(
+              acc.targetId,
+              `window.__SC_ASSIGNED_BOSS__ = ${JSON.stringify({ ...boss, effectiveMinLv, assignedAt: now })}; true;`,
+              1200
+            )
+            .catch(() => {})
+        )
+      );
+    }
+  } catch {} finally {
+    bossCoordBusy = false;
   }
 }
 
@@ -1048,5 +1183,6 @@ server.listen(PORT, HOST, () => {
   console.log(`[monitor] Suncrown Fleet Dashboard listening on http://${HOST}:${PORT}/`);
   backgroundPollTick();
   setInterval(backgroundPollTick, 4500);
+  setInterval(bossCoordTick, 1500);
   setInterval(autoHealTick, 25000);
 });

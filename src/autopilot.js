@@ -609,6 +609,7 @@
       bossBrokerReqSeq: 1,
       bossOwnerRand: Math.random().toString(36).slice(2, 8),
       worldBossCache: {},
+      bossDeadReport: [],
       bossHuntStats: preservedHotState?.bossHuntStats || { kills: 0, stolen: 0, gems: 0, lastAt: 0 },
       failedBossUntil: {},
       worldOpenGuardSince: 0,
@@ -882,10 +883,14 @@
       const cache = runtime.worldBossCache || (runtime.worldBossCache = {});
       if (ev.type === 'push_boss' && ev.boss && ev.boss.id != null) {
         if (Number(ev.boss.hp) > 0) cache[ev.boss.id] = { ...ev.boss, _seenAt: now };
-        else delete cache[ev.boss.id];
+        else {
+          delete cache[ev.boss.id];
+          runtime.bossDeadReport.push(ev.boss.id);
+        }
       } else if (ev.type === 'start_err') {
         const code = String(ev.code || '');
         if (ev.bossId != null) {
+          if (code === 'boss_gone' || code === 'gone') runtime.bossDeadReport.push(ev.bossId);
           bossBrokerCall('release', { bossId: ev.bossId, killed: code === 'boss_gone' || code === 'gone' });
         }
         if (code === 'boss_hour') {
@@ -904,7 +909,10 @@
         const goldGot = Math.max(0, Math.floor(Number(got.gold) || 0));
         const dead = Boolean(r.killed || r.gone || Number(r.hp) <= 0);
         if (runtime.lastHuntBossId != null) {
-          if (dead) delete cache[runtime.lastHuntBossId];
+          if (dead) {
+            delete cache[runtime.lastHuntBossId];
+            runtime.bossDeadReport.push(runtime.lastHuntBossId);
+          }
           bossBrokerCall('release', { bossId: runtime.lastHuntBossId, killed: dead });
         }
         runtime.bossHuntStats = runtime.bossHuntStats || { kills: 0, stolen: 0, gems: 0, lastAt: 0 };
@@ -1869,10 +1877,37 @@
               });
           }
 
-          // 2) 合并全图缓存 + 共享雷达，剔除已被队友锁定的大怪，原子申请集群排他锁后直奔秒杀！
+          // 2) 优先执行集群 CDP 中心排他派单（1 怪严格只派 1 个我方号，零撞车零代理依赖）；
+          //    非集群独立号或本机大号走 broker/本地自主抢怪
           const squadOk = (g.squad?.length || 0) >= Math.max(4, Math.floor((g.cap || 0) * 0.65));
           const huntReady = combatAlliesCount >= Math.min(6, Math.max(2, (g.cap || 0) - (g.workers || 0))) && heroHpOk && squadOk;
-          if (huntReady && !runtime.bossClaimPending && now - (runtime.lastBossFightAt || 0) >= 4200) {
+          const fleetCoordActive = now - (Number(window.__SC_FLEET_BOSS_COORD__) || 0) < 8000;
+          const assignedBoss = window.__SC_ASSIGNED_BOSS__;
+          if (assignedBoss && now - (assignedBoss.assignedAt || 0) > 6000) {
+            window.__SC_ASSIGNED_BOSS__ = null;
+          }
+          if (huntReady && assignedBoss && now - (assignedBoss.assignedAt || 0) <= 6000 && typeof world.onBossFight === 'function') {
+            window.__SC_ASSIGNED_BOSS__ = null;
+            runtime.lastBossFightAt = now;
+            runtime.lastHuntBossLv = assignedBoss.lv;
+            runtime.lastHuntBossId = assignedBoss.id;
+            const hpPct = assignedBoss.max > 0 ? Math.round((assignedBoss.hp / assignedBoss.max) * 100) : 100;
+            addLog(`🐉 集群独占派单：挑战 Lv.${assignedBoss.lv} 大怪 #${assignedBoss.id} (血量 ${hpPct}% · 门槛Lv.${assignedBoss.effectiveMinLv || '?'}+)`);
+            Promise.resolve(world.onBossFight({ id: assignedBoss.id, lv: assignedBoss.lv, hp: assignedBoss.hp, max: assignedBoss.max })).finally(() => {
+              setTimeout(() => {
+                try {
+                  const gCheck = refs.game;
+                  if (gCheck && !gCheck.arena) {
+                    runtime.failedBossUntil[assignedBoss.id] = Date.now() + 25000;
+                    delete runtime.worldBossCache[assignedBoss.id];
+                    runtime.bossDeadReport.push(assignedBoss.id);
+                  }
+                } catch {}
+              }, 2600);
+            });
+            return true;
+          }
+          if (!fleetCoordActive && huntReady && !runtime.bossClaimPending && now - (runtime.lastBossFightAt || 0) >= 4200) {
             const cache = runtime.worldBossCache || (runtime.worldBossCache = {});
             for (const b of world.data?.bosses || []) {
               if (b && b.id != null && Number(b.hp) > 0) cache[b.id] = { ...b, _seenAt: now };

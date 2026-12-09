@@ -1,8 +1,8 @@
 {
-  "version": "7.3.3",
-  "tag": "v7.3.3",
-  "releasedAt": "2026-12-09T10:32:17.296Z",
-  "notes": "v7.3.3: 舰队高战空闲顺手秒清无主Lv.4(+8钻) + 修复#7等打怪号兵力不足时过早为升家冻结招兵金币",
+  "version": "7.3.4",
+  "tag": "v7.3.4",
+  "releasedAt": "2026-12-09T11:08:00.704Z",
+  "notes": "v7.3.4: 修复手动关闭「自动卖钻/全动态调参/保护可交易钻」等市场开关后，90秒动态校准或刷新页面将其强制回开的 Bug",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

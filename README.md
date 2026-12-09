@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v7.3.3**
+当前最新版本：**v7.3.4**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v7.3.3)
-v7.3.3: 舰队高战空闲顺手秒清无主Lv.4(+8钻) + 修复#7等打怪号兵力不足时过早为升家冻结招兵金币
+## 最近更新 (v7.3.4)
+v7.3.4: 修复手动关闭「自动卖钻/全动态调参/保护可交易钻」等市场开关后，90秒动态校准或刷新页面将其强制回开的 Bug

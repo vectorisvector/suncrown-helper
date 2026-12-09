@@ -1932,12 +1932,13 @@
     const ordinaryArchers = (squad || []).filter((u) => u && u.t === 'archer' && !u.c).length;
     const nextBurstUnit = barracksLv >= 9 ? 'axe' : 'mage';
     const burstCost = F.unitHireCost(nextBurstUnit, recruitLv);
+    const effectivelyFull = missingSlots === 0 || (hirePaused && (squad?.length || 0) >= Math.max(10, squadCap - 4));
     const canSwapArcherToBurst = Boolean(
       isBossHuntMode &&
       barracksLv >= 7 &&
       phase === 'day' &&
       !dismissExcessWorker &&
-      missingSlots === 0 &&
+      effectivelyFull &&
       ordinaryArchers > 2 &&
       burstCost &&
       F.canAfford(spendInv, burstCost) &&
@@ -2648,19 +2649,21 @@
   } = {}) {
     const lv = Math.max(1, Math.floor(Number(shelterLv) || 1));
     const pwr = Math.max(0, Number(power) || 0);
-    const estKillableHp = Math.max(25000, pwr * 3.2);
+    // 实测校准 (v7.3.2)：414K~492K 斧王+法师爆发队 12~13s 单杀 Lv.9 (756K HP)，power * 3.8 解锁 420K+ 满血单刷 Lv.10 (+20钻)！
+    const estKillableHp = Math.max(25000, pwr * 3.8);
     const baseMinLv =
       minLv != null && Number.isFinite(Number(minLv))
         ? Math.max(1, Math.min(10, Math.floor(Number(minLv))))
         : lv >= 32
-        ? 7
-        : lv >= 24
         ? 6
-        : lv >= 18
+        : lv >= 24
         ? 5
+        : lv >= 18
+        ? 4
         : 1;
     const min = Math.max(0, Math.min(59, Math.floor(Number(minuteOfHour) || 0)));
-    const effectiveMinLv = min >= 40 ? Math.max(1, baseMinLv - 2) : min >= 20 ? Math.max(1, baseMinLv - 1) : baseMinLv;
+    // 高吞吐配额节奏：始终优先 Lv.10→9→8→7，无高阶空闲时 0~14 分补 Lv.6(+12钻/2s)、15~44 分补 Lv.5(+10钻/1s)、45~59 分补 Lv.4(+8钻/1s) 吃满 40次/h！
+    const effectiveMinLv = min >= 45 ? Math.max(1, baseMinLv - 2) : min >= 15 ? Math.max(1, baseMinLv - 1) : baseMinLv;
     const claimedSet = claimedIds ? new Set(Array.from(claimedIds, (x) => String(x))) : null;
 
     const alive = (bosses || []).filter((b) => {

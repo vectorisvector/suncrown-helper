@@ -872,6 +872,8 @@ async function bossCoordTick() {
                 w: ${w},
                 lv: g.shelter?.lv || 1,
                 power: Number(g.power) || 0,
+                kills: Number(rt.bossHuntStats?.kills) || 0,
+                lastBossAt: Number(rt.lastBossFightAt) || 0,
                 ready,
                 failedIds: Object.entries(rt.failedBossUntil || {}).filter(([,t]) => t > Date.now()).map(([k]) => String(k)),
                 fresh,
@@ -911,34 +913,44 @@ async function bossCoordTick() {
     }
     pruneBossBroker(now);
 
-    // 3) 筛选全部空闲高战号（按战力从高到低），给每只未锁定的达标大怪严格派发 1 个独占账号！
-    const readyAccs = valid.filter((s) => s.ready).sort((a, b) => (b.power || 0) - (a.power || 0));
+    // 3) 按「大怪优先」反向公平派单：
+    //    - 全图所有未锁定的达标大怪按 Lv.10→9→8→7→6→5→4 排序；
+    //    - Lv.8~10 强怪派给「当前空闲的最高战力号」抢首杀，Lv.4~7 中高阶怪按「最久未打/斩杀最少」公平轮转，让全部 20 号一起吃满每小时 40 次配额！
+    const readyAccs = valid.filter((s) => s.ready);
     if (!readyAccs.length || !bossRadar.size) return;
 
     const allBosses = Array.from(bossRadar.values()).sort((a, b) => (b.lv - a.lv) || (a.hp - b.hp));
+    const usedAccs = new Set();
     const dispatches = [];
-    for (const acc of readyAccs) {
-      const estKillableHp = Math.max(25000, (acc.power || 0) * 3.2);
-      const baseMinLv = acc.lv >= 32 ? 7 : acc.lv >= 24 ? 6 : acc.lv >= 18 ? 5 : 1;
-      const effectiveMinLv = min >= 40 ? Math.max(1, baseMinLv - 2) : min >= 20 ? Math.max(1, baseMinLv - 1) : baseMinLv;
-      const failSet = new Set(acc.failedIds || []);
-      let picked = null;
-      for (const b of allBosses) {
-        const k = String(b.id);
-        if ((bossDeadUntil.get(k) || 0) > now) continue;
-        const curClaim = bossClaims.get(k);
-        if (curClaim && curClaim.until > now) continue;
-        if (failSet.has(k)) continue;
-        if ((b.lv || 1) < effectiveMinLv) continue;
-        if ((b.hp || 0) > estKillableHp) continue;
-        picked = b;
-        break;
+    for (const b of allBosses) {
+      const k = String(b.id);
+      if ((bossDeadUntil.get(k) || 0) > now) continue;
+      const curClaim = bossClaims.get(k);
+      if (curClaim && curClaim.until > now) continue;
+      const bLv = Number(b.lv) || 1;
+      const bHp = Number(b.hp) || 0;
+      const candidates = readyAccs.filter((acc) => {
+        if (usedAccs.has(acc.w)) return false;
+        const estKillableHp = Math.max(25000, (acc.power || 0) * 3.8);
+        if (bHp > estKillableHp) return false;
+        const baseMinLv = acc.lv >= 32 ? 6 : acc.lv >= 24 ? 5 : acc.lv >= 18 ? 4 : 1;
+        const effectiveMinLv = min >= 45 ? Math.max(1, baseMinLv - 2) : min >= 15 ? Math.max(1, baseMinLv - 1) : baseMinLv;
+        if (bLv < effectiveMinLv) return false;
+        if ((acc.failedIds || []).includes(k)) return false;
+        return true;
+      });
+      if (!candidates.length) continue;
+      if (bLv >= 8) {
+        candidates.sort((a, b2) => (b2.power || 0) - (a.power || 0));
+      } else {
+        candidates.sort((a, b2) => (a.kills || 0) - (b2.kills || 0) || (a.lastBossAt || 0) - (b2.lastBossAt || 0) || (b2.power || 0) - (a.power || 0));
       }
-      if (picked) {
-        const k = String(picked.id);
-        bossClaims.set(k, { owner: `pool_${acc.w}`, claimedAt: now, until: now + 22000 });
-        dispatches.push({ acc, boss: picked, effectiveMinLv });
-      }
+      const acc = candidates[0];
+      const baseMinLv = acc.lv >= 32 ? 6 : acc.lv >= 24 ? 5 : acc.lv >= 18 ? 4 : 1;
+      const effectiveMinLv = min >= 45 ? Math.max(1, baseMinLv - 2) : min >= 15 ? Math.max(1, baseMinLv - 1) : baseMinLv;
+      usedAccs.add(acc.w);
+      bossClaims.set(k, { owner: `pool_${acc.w}`, claimedAt: now, until: now + 22000 });
+      dispatches.push({ acc, boss: b, effectiveMinLv });
     }
 
     if (dispatches.length) {
@@ -1183,6 +1195,6 @@ server.listen(PORT, HOST, () => {
   console.log(`[monitor] Suncrown Fleet Dashboard listening on http://${HOST}:${PORT}/`);
   backgroundPollTick();
   setInterval(backgroundPollTick, 4500);
-  setInterval(bossCoordTick, 1500);
+  setInterval(bossCoordTick, 900);
   setInterval(autoHealTick, 25000);
 });

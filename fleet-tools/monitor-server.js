@@ -198,7 +198,7 @@ const TELEMETRY_EXPR = `(() => {
   const ctx = window.__SC_AP_CTX__;
   const F = globalThis.__SC_FORMULAS__;
   const P = globalThis.__SC_PLANNER__;
-  const formEl = document.querySelector('form.lg-form');
+  const formEl = document.querySelector('.lg-wrap, .lg-card, form.lg-form');
   const hasAuthForm = Boolean(formEl && formEl.offsetParent !== null);
   if (!ctx) {
     return { pageState: hasAuthForm ? 'auth' : 'loading', extVersion: window.__SC_EXT_VERSION__ || null };
@@ -1136,6 +1136,93 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    // 人工登录台 API：逐号在池内准备登录页并预填账密，仅转发用户本人的点击，绝不自动过人机验证
+    if (req.method === 'POST' && url.pathname === '/api/login-desk/open') {
+      const body = await readJsonBody(req);
+      const win = Number(body?.window);
+      if (!Number.isFinite(win) || win < 1 || win > 60) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'Invalid window' }));
+        return;
+      }
+      loginDeskActiveUntil = Date.now() + 600000;
+      manuallyStopped.delete(win);
+      const out = await pool.prepareManualLoginInPool(win, {
+        lowPower: 'zero',
+        reuseIfOpen: !body?.forceReload,
+      });
+      statusCache.at = 0;
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(out));
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/login-desk/prefill') {
+      const body = await readJsonBody(req);
+      const win = Number(body?.window);
+      const acc = fleet.loadAccounts().find((a) => Number(a.window) === win);
+      const entry = pool.readTargetsMap()[String(win)];
+      if (!acc || !entry?.targetId) {
+        res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'Target not open' }));
+        return;
+      }
+      loginDeskActiveUntil = Date.now() + 600000;
+      const r = await pool.prefillLoginOnTarget(acc, entry.targetId);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, ...r }));
+      return;
+    }
+
+    const deskFrameMatch = req.method === 'GET' && url.pathname.match(/^\/api\/login-desk\/frame\/(\d+)$/);
+    if (deskFrameMatch) {
+      const win = Number(deskFrameMatch[1]);
+      const entry = pool.readTargetsMap()[String(win)];
+      if (!entry?.targetId) {
+        res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'Target not open' }));
+        return;
+      }
+      loginDeskActiveUntil = Date.now() + 600000;
+      const frame = await pool.captureFrameOnTarget(entry.targetId);
+      res.writeHead(200, {
+        'Content-Type': 'image/jpeg',
+        'Cache-Control': 'no-store',
+        'X-Viewport-W': String(frame.vw),
+        'X-Viewport-H': String(frame.vh),
+        'X-Page-State': String(frame.state),
+        'X-Err-Text': encodeURIComponent(frame.errText || ''),
+      });
+      res.end(frame.buf);
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/login-desk/click') {
+      const body = await readJsonBody(req);
+      const win = Number(body?.window);
+      const entry = pool.readTargetsMap()[String(win)];
+      if (!entry?.targetId) {
+        res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'Target not open' }));
+        return;
+      }
+      loginDeskActiveUntil = Date.now() + 600000;
+      const r = await pool.clickOnTarget(entry.targetId, body?.x, body?.y);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(r));
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/login-desk/activate') {
+      const body = await readJsonBody(req);
+      const win = Number(body?.window);
+      const r = await pool.activateLoggedInTarget(win, { lowPower: 'zero' });
+      statusCache.at = 0;
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(r));
+      return;
+    }
+
     res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ error: 'Not Found' }));
   } catch (err) {
@@ -1166,15 +1253,18 @@ async function backgroundPollTick() {
   }
 }
 
-// 断线自动自愈守护：仅当游戏服在线且单号持续异常 >= 75s 时，逐个单号自动拉起（每号 180s 冷却）
+// 断线自动自愈守护：仅当游戏服在线且单号持续异常 >= 75s 时，逐个单号自动拉起（每号 180s 冷却；登录页 auth 状态或人工登录台打开期间暂停，绝不反复冲击验证页）
+let loginDeskActiveUntil = 0;
 async function autoHealTick() {
   if (healingWindow != null) return;
+  if (Date.now() < loginDeskActiveUntil) return;
   const snap = statusCache.data;
   if (!snap || (snap.gameServer && !snap.gameServer.ok)) return;
   if (!pool.findPoolPid()) return;
   const now = Date.now();
   for (const a of snap.accounts || []) {
     if (a.window <= 0 || manuallyStopped.has(a.window)) continue;
+    if (a.pageState === 'auth') continue;
     const since = badSinceMap.get(a.window);
     if (!since || now - since < 75000) continue;
     const lastHeal = lastHealAtMap.get(a.window) || 0;

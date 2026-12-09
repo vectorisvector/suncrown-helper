@@ -114,9 +114,9 @@ async function getCachedStaticAsset(url) {
   return p;
 }
 
-// 默认分组策略：#1~20 全力冲级 (smart)，#21~40 护钻起号→Lv.18 自动打金 (goldfarm)
+// 默认分组策略：全舰队 #1~40 统一全力冲级 + 全图大怪流 (smart)
 function defaultPresetForWindow(win) {
-  return Number(win) <= 20 ? 'smart' : 'goldfarm';
+  return 'smart';
 }
 
 function proxyBatchForWindow(win) {
@@ -666,6 +666,271 @@ async function openOneInPool(win, { lowPower = 'zero', useSwiftShader = false, p
   }
 }
 
+async function prefillLoginOnTarget(acc, targetId) {
+  const pwd = acc.gamePassword || acc.password || acc.pass || '';
+  return evalOnTargetMux(
+    targetId,
+    `(() => {
+      const ap = document.getElementById('sc-autopilot-root');
+      if (ap) ap.style.display = 'none';
+      const f = document.querySelector('form.lg-form');
+      const altBtn = document.querySelector('button.lg-switch.lg-alt');
+      if (altBtn && altBtn.offsetParent !== null && (!f || getComputedStyle(f).display === 'none')) {
+        altBtn.click();
+      }
+      const form = document.querySelector('form.lg-form');
+      if (!form || getComputedStyle(form).display === 'none') {
+        return { filled: false, reason: 'FORM_NOT_VISIBLE' };
+      }
+      const emailEl = form.querySelector('input[type="email"]');
+      const passEl = form.querySelector('input[type="password"]');
+      if (!emailEl || !passEl) return { filled: false, reason: 'NO_INPUTS' };
+      const setVal = (el, val) => {
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+        if (setter) setter.call(el, val);
+        else el.value = val;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      setVal(emailEl, ${JSON.stringify(acc.email || '')});
+      setVal(passEl, ${JSON.stringify(pwd)});
+      return { filled: true, hasPwd: Boolean(${JSON.stringify(pwd)}) };
+    })()`,
+    6000
+  );
+}
+
+async function prepareManualLoginInPool(win, { lowPower = 'zero', presetMode = null, reuseIfOpen = true } = {}) {
+  const n = Number(win);
+  const acc = fleet.loadAccounts().find((a) => Number(a.window) === n);
+  if (!acc) return { ok: false, window: n, error: `账号 #${n} 不存在` };
+  const targetPreset = presetMode || defaultPresetForWindow(acc.window);
+  await fleet.ensureProxyBridge(proxyBatchForWindow(acc.window));
+  await ensurePoolBrowser({ useSwiftShader: false });
+
+  const map = readTargetsMap();
+  const existing = map[String(acc.window)];
+  if (reuseIfOpen && existing?.targetId) {
+    try {
+      const st = await evalOnTargetMux(
+        existing.targetId,
+        `(() => {
+          const lg = document.querySelector('.lg-wrap, .lg-card, form.lg-form');
+          const authVis = Boolean(lg && lg.offsetParent !== null);
+          const playing = Boolean(window.__SC_REFS__?.game && window.__SC_REFS__?.hud && window.__SC_REFS__?.net && !authVis);
+          return { ok: true, state: playing ? 'playing' : authVis ? 'auth' : 'loading' };
+        })()`,
+        3000
+      );
+      if (st?.ok) {
+        if (st.state === 'auth') await prefillLoginOnTarget(acc, existing.targetId).catch(() => {});
+        return { ok: true, window: acc.window, nickname: acc.nickname, targetId: existing.targetId, state: st.state, reused: true };
+      }
+    } catch {}
+  }
+
+  const bundle = fs.existsSync(BUNDLE_PATH) ? fs.readFileSync(BUNDLE_PATH, 'utf8') : '';
+  const cdp = await connectPoolCdp();
+  try {
+    if (existing?.browserContextId) {
+      await cdp.send('Target.disposeBrowserContext', { browserContextId: existing.browserContextId }).catch(() => {});
+    }
+    const { browserContextId } = await cdp.send('Target.createBrowserContext', {
+      proxyServer: `http://127.0.0.1:${acc.proxyPort}`,
+    });
+    const { targetId } = await cdp.send('Target.createTarget', {
+      url: 'about:blank',
+      browserContextId,
+      width: 960,
+      height: 760,
+    });
+    const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+    await cdp.send('Page.enable', {}, sessionId);
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 960,
+      height: 760,
+      deviceScaleFactor: 1,
+      mobile: false,
+    }, sessionId).catch(() => {});
+
+    const useLiteAssets = lowPower === 'zero';
+    let detachFetch = null;
+    try {
+      await cdp.send('Fetch.enable', {
+        patterns: [
+          { urlPattern: 'https://suncrown.tapegame.org/models/*' },
+          { urlPattern: 'https://suncrown.tapegame.org/audio/*' },
+          { urlPattern: 'https://suncrown.tapegame.org/assets/*.js' },
+          { urlPattern: 'https://suncrown.tapegame.org/assets/*.css' },
+        ],
+      }, sessionId);
+      detachFetch = cdp.onEvent(async (ev) => {
+        if (ev.method !== 'Fetch.requestPaused' || ev.sessionId !== sessionId) return;
+        const { requestId, request } = ev.params || {};
+        if (!requestId || !request?.url) return;
+        try {
+          if (useLiteAssets && request.url.includes('/models/')) {
+            await cdp.send('Fetch.fulfillRequest', {
+              requestId,
+              responseCode: 200,
+              responseHeaders: [
+                { name: 'Content-Type', value: 'model/gltf-binary' },
+                { name: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+              ],
+              body: MINIMAL_GLB_BASE64,
+            }, sessionId, 10000);
+            return;
+          }
+          if (useLiteAssets && request.url.includes('/audio/')) {
+            await cdp.send('Fetch.fulfillRequest', {
+              requestId,
+              responseCode: 404,
+              responseHeaders: [{ name: 'Content-Type', value: 'text/plain' }],
+              body: '',
+            }, sessionId, 8000);
+            return;
+          }
+          const cached = await getCachedStaticAsset(request.url);
+          if (cached) {
+            await cdp.send('Fetch.fulfillRequest', {
+              requestId,
+              responseCode: 200,
+              responseHeaders: [
+                { name: 'Content-Type', value: cached.contentType },
+                { name: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+              ],
+              body: cached.body,
+            }, sessionId, 15000);
+            return;
+          }
+        } catch {}
+        await cdp.send('Fetch.continueRequest', { requestId }, sessionId, 10000).catch(() => {});
+      });
+    } catch {}
+
+    const preBootStub = useLiteAssets
+      ? `try { window.AudioContext = undefined; window.webkitAudioContext = undefined; } catch {}\n`
+      : '';
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `window.__SC_POOL_WIN__ = ${acc.window};\n${preBootStub}try { localStorage.setItem('sc_low_power_default', ${JSON.stringify(lowPower)}); } catch {}\n` + bundle,
+    }, sessionId);
+    const navUrl = useLiteAssets ? 'https://suncrown.tapegame.org/?music=0&sfx=0&vol=0' : 'https://suncrown.tapegame.org/';
+    await cdp.send('Page.navigate', { url: navUrl }, sessionId);
+
+    const updated = readTargetsMap();
+    updated[String(acc.window)] = {
+      window: acc.window,
+      poolPort: POOL_PORT,
+      targetId,
+      browserContextId,
+      proxyPort: acc.proxyPort,
+      mode: 'pool-headless',
+      lowPower,
+      presetMode: targetPreset,
+      createdAt: new Date().toISOString(),
+    };
+    writeTargetsMap(updated);
+
+    let state = 'loading';
+    const deadline = Date.now() + 25000;
+    while (Date.now() < deadline) {
+      await sleep(800);
+      try {
+        const st = await evalOnTargetMux(
+          targetId,
+          `(() => {
+            const lg = document.querySelector('.lg-wrap, .lg-card, form.lg-form');
+            const authVis = Boolean(lg && lg.offsetParent !== null);
+            const playing = Boolean(window.__SC_REFS__?.game && window.__SC_REFS__?.hud && window.__SC_REFS__?.net && !authVis);
+            return playing ? 'playing' : authVis ? 'auth' : 'loading';
+          })()`,
+          3000
+        );
+        state = st || 'loading';
+        if (state === 'playing' || state === 'auth') break;
+      } catch {}
+    }
+
+    if (state === 'auth') {
+      await prefillLoginOnTarget(acc, targetId).catch(() => {});
+      await sleep(300);
+      await prefillLoginOnTarget(acc, targetId).catch(() => {});
+    }
+
+    try { if (detachFetch) detachFetch(); } catch {}
+    await cdp.send('Fetch.disable', {}, sessionId, 3000).catch(() => {});
+    cdp.close();
+    return { ok: true, window: acc.window, nickname: acc.nickname, targetId, state };
+  } catch (err) {
+    cdp.close();
+    return { ok: false, window: acc.window, error: err.message };
+  }
+}
+
+async function captureFrameOnTarget(targetId) {
+  const cdp = await getMuxCdp();
+  const sessionId = await getMuxSession(cdp, targetId);
+  const meta = await evalOnTargetMux(
+    targetId,
+    `(() => {
+      const lg = document.querySelector('.lg-wrap, .lg-card, form.lg-form');
+      const authVis = Boolean(lg && lg.offsetParent !== null);
+      const playing = Boolean(window.__SC_REFS__?.game && window.__SC_REFS__?.hud && window.__SC_REFS__?.net && !authVis);
+      const errEl = document.querySelector('.lg-err');
+      return {
+        vw: window.innerWidth || 960,
+        vh: window.innerHeight || 760,
+        state: playing ? 'playing' : authVis ? 'auth' : 'loading',
+        errText: (errEl?.textContent || '').trim().slice(0, 120)
+      };
+    })()`,
+    4000
+  ).catch(() => ({ vw: 960, vh: 760, state: 'loading', errText: '' }));
+  const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 80 }, sessionId, 8000);
+  return {
+    buf: Buffer.from(shot.data, 'base64'),
+    vw: meta?.vw || 960,
+    vh: meta?.vh || 760,
+    state: meta?.state || 'loading',
+    errText: meta?.errText || '',
+  };
+}
+
+async function clickOnTarget(targetId, x, y) {
+  const cdp = await getMuxCdp();
+  const sessionId = await getMuxSession(cdp, targetId);
+  const cx = Math.max(0, Math.round(Number(x) || 0));
+  const cy = Math.max(0, Math.round(Number(y) || 0));
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: cx, y: cy, button: 'none', buttons: 0 }, sessionId, 4000);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cx, y: cy, button: 'left', buttons: 1, clickCount: 1 }, sessionId, 4000);
+  await sleep(60);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cx, y: cy, button: 'left', buttons: 0, clickCount: 1 }, sessionId, 4000);
+  return { ok: true, x: cx, y: cy };
+}
+
+async function activateLoggedInTarget(win, { lowPower = 'zero', presetMode = null } = {}) {
+  const n = Number(win);
+  const map = readTargetsMap();
+  const entry = map[String(n)];
+  if (!entry?.targetId) return { ok: false, error: 'NO_TARGET' };
+  const targetPreset = presetMode || defaultPresetForWindow(n);
+  return evalOnTargetMux(
+    entry.targetId,
+    `(() => {
+      const ap = document.getElementById('sc-autopilot-root');
+      if (ap) ap.style.display = '';
+      const ctx = window.__SC_AP_CTX__;
+      if (!ctx?.runtime?.config) return { ok: false, reason: 'NO_CTX' };
+      ctx.runtime.config.enabled = true;
+      if (ctx.runtime.config.market) ctx.runtime.config.market.undercutPct = 0;
+      if (typeof window.__SC_SET_PRESET__ === 'function') window.__SC_SET_PRESET__(${JSON.stringify(targetPreset)});
+      if (typeof window.__SC_SET_LOW_POWER__ === 'function') window.__SC_SET_LOW_POWER__(${JSON.stringify(lowPower)});
+      return { ok: true, lv: ctx.refs?.game?.shelter?.lv ?? 0, presetMode: ctx.runtime.config.presetMode };
+    })()`,
+    6000
+  );
+}
+
 async function closeOneInPool(win) {
   const n = Number(win);
   const map = readTargetsMap();
@@ -807,6 +1072,11 @@ module.exports = {
   evalOnTargetMux,
   resetMuxPool,
   openOneInPool,
+  prefillLoginOnTarget,
+  prepareManualLoginInPool,
+  captureFrameOnTarget,
+  clickOnTarget,
+  activateLoggedInTarget,
   closeOneInPool,
   stopAllLegacyBrowsers,
   startPoolAll,

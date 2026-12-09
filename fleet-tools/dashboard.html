@@ -603,6 +603,60 @@
     background: var(--lapis-soft); border: 1px solid var(--lapis-border);
     color: var(--lapis); white-space: nowrap; flex-shrink: 0;
   }
+  .ld-bg {
+    position: fixed; inset: 0; z-index: 90;
+    background: rgba(8, 5, 2, 0.82); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .ld-bg.open { display: flex; }
+  .ld-panel {
+    width: min(980px, 96vw); max-height: 94vh;
+    background: #171009; border: 1px solid var(--gold-line-strong);
+    border-radius: 14px; box-shadow: 0 24px 64px rgba(0,0,0,0.65);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .ld-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 16px; border-bottom: 1px solid rgba(230,186,99,0.2);
+    background: rgba(230,186,99,0.06); flex-wrap: wrap;
+  }
+  .ld-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14.5px; color: var(--gold-bright); }
+  .ld-tools { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .ld-chips {
+    display: flex; flex-wrap: wrap; gap: 4px; padding: 9px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.07); background: rgba(0,0,0,0.22);
+    max-height: 92px; overflow-y: auto;
+  }
+  .ld-chip {
+    min-width: 34px; height: 24px; padding: 0 6px; border-radius: 6px;
+    font-size: 11px; font-weight: 600; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04);
+    color: var(--ink-3); display: inline-flex; align-items: center; justify-content: center;
+  }
+  .ld-chip.ok { background: var(--jade-soft); border-color: var(--jade-border); color: var(--jade); }
+  .ld-chip.cur { background: var(--gold-soft); border-color: var(--gold-bright); color: var(--gold-bright); box-shadow: 0 0 0 1px var(--gold-bright); }
+  .ld-stage {
+    position: relative; flex: 1; min-height: 460px; max-height: 70vh;
+    background: #0c0805; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; padding: 10px;
+  }
+  .ld-img-wrap { position: relative; display: inline-block; max-width: 100%; max-height: 68vh; line-height: 0; }
+  .ld-img {
+    display: block; max-width: 100%; max-height: 68vh; width: auto; height: auto;
+    border-radius: 8px; border: 1px solid rgba(230,186,99,0.28);
+    cursor: crosshair; user-select: none; -webkit-user-drag: none;
+  }
+  .ld-ripple {
+    position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+    border-radius: 50%; border: 2px solid var(--gold-bright); background: rgba(230,186,99,0.25);
+    pointer-events: none; animation: ldPop 0.45s ease-out forwards;
+  }
+  @keyframes ldPop { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+  .ld-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 16px; border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 12px; color: var(--ink-2); background: rgba(0,0,0,0.28); flex-wrap: wrap;
+  }
 
   .wep-badge {
     display: inline-flex;
@@ -996,6 +1050,9 @@
     </div>
 
     <div class="crest-actions">
+      <button class="btn-royal" onclick="openLoginDesk()" title="在当前网页直接点击完成小号人机验证与登录（已自动预填账密）">
+        🔑 人工登录台
+      </button>
       <button class="btn-jade" onclick="batchCtrl(allOnlineWins(), 'enable')">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
         全军出征
@@ -1834,6 +1891,243 @@ function openMainGuide() {
   document.getElementById('modalBg').classList.add('open');
 }
 function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+
+/* ── Interactive Remote Login Desk (人工登录台) ── */
+let ldOpen = false;
+let ldWin = null;
+let ldTimer = null;
+let ldBusy = false;
+let ldActivating = false;
+let ldVp = { w: 960, h: 760 };
+let ldLastBlobUrl = null;
+
+function ensureLoginDeskDom() {
+  if (document.getElementById('ldBg')) return;
+  const el = document.createElement('div');
+  el.id = 'ldBg';
+  el.className = 'ld-bg';
+  el.innerHTML = `
+    <div class="ld-panel" onclick="event.stopPropagation()">
+      <div class="ld-head">
+        <div class="ld-title">
+          <span>🔑 人工登录台</span>
+          <span class="idx-chip num" id="ldCurTag">#1</span>
+          <span id="ldCurName" style="color:var(--ink-1);font-weight:600;"></span>
+          <span id="ldStateTag" class="seal seal-prep">准备中</span>
+        </div>
+        <div class="ld-tools">
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2);cursor:pointer;">
+            <input type="checkbox" id="ldAutoNext" checked> 登录后自动切下个
+          </label>
+          <button class="btn-sm" onclick="ldPrefill()">✍️ 重填账密</button>
+          <button class="btn-sm" onclick="ldSelectWin(ldWin, true)">🔄 重载本号</button>
+          <button class="btn-sm btn-jade" onclick="ldNextPending()">⏭ 下一个</button>
+          <button class="btn-sm btn-cinnabar" onclick="closeLoginDesk()">✕ 关闭</button>
+        </div>
+      </div>
+      <div class="ld-chips num" id="ldChips"></div>
+      <div class="ld-stage">
+        <div class="ld-img-wrap" id="ldImgWrap">
+          <img id="ldImg" class="ld-img" alt="远程登录画面" />
+        </div>
+        <div id="ldLoadingMsg" style="position:absolute;padding:10px 16px;border-radius:9px;background:rgba(15,10,5,0.88);border:1px solid var(--gold-line-strong);color:var(--gold-bright);font-size:13px;">正在打开账号并预填邮箱密码…</div>
+      </div>
+      <div class="ld-foot">
+        <span id="ldTip">直接点击上方画面中的「人机验证框」与「登录」按钮即可；登录进游戏后将自动开启大怪流并切至 0fps 省电。</span>
+        <span class="num" id="ldProgress" style="color:var(--jade);font-weight:600;"></span>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(el);
+  document.getElementById('ldImg').addEventListener('click', onLdImgClick);
+}
+
+function getPoolAccounts() {
+  return (lastData?.accounts || []).filter((a) => a.window >= 1 && a.window <= 60).sort((a, b) => a.window - b.window);
+}
+
+function renderLdChips() {
+  const host = document.getElementById('ldChips');
+  if (!host) return;
+  const accs = getPoolAccounts();
+  const doneCnt = accs.filter((a) => a.running && a.pageState === 'playing').length;
+  const prog = document.getElementById('ldProgress');
+  if (prog) prog.textContent = `已在线 ${doneCnt} / ${accs.length}`;
+  host.innerHTML = accs.map((a) => {
+    const ok = a.running && a.pageState === 'playing';
+    const cls = ['ld-chip', ok ? 'ok' : '', a.window === ldWin ? 'cur' : ''].filter(Boolean).join(' ');
+    return `<button class="${cls}" title="#${a.window} ${esc(a.nickname)} (${a.pageState || 'off'})" onclick="ldSelectWin(${a.window}, false)">#${a.window}</button>`;
+  }).join('');
+}
+
+function openLoginDesk(startWin = null) {
+  ensureLoginDeskDom();
+  ldOpen = true;
+  document.getElementById('ldBg').classList.add('open');
+  renderLdChips();
+  const accs = getPoolAccounts();
+  const target = startWin != null
+    ? startWin
+    : (accs.find((a) => !(a.running && a.pageState === 'playing'))?.window || accs[0]?.window || 1);
+  ldSelectWin(target, false);
+}
+
+function closeLoginDesk() {
+  ldOpen = false;
+  clearInterval(ldTimer);
+  ldTimer = null;
+  document.getElementById('ldBg')?.classList.remove('open');
+  fetchStatus(true);
+}
+
+async function ldSelectWin(win, forceReload = false) {
+  if (!win) return;
+  ldWin = Number(win);
+  ldActivating = false;
+  clearInterval(ldTimer);
+  ldTimer = null;
+  const acc = getPoolAccounts().find((a) => a.window === ldWin);
+  document.getElementById('ldCurTag').textContent = `#${ldWin}`;
+  document.getElementById('ldCurName').textContent = acc?.nickname || '';
+  const stEl = document.getElementById('ldStateTag');
+  stEl.className = 'seal seal-prep';
+  stEl.textContent = '加载中…';
+  const loadMsg = document.getElementById('ldLoadingMsg');
+  loadMsg.style.display = 'block';
+  loadMsg.textContent = `正在打开 #${ldWin} (${acc?.nickname || ''}) 并预填邮箱密码…`;
+  renderLdChips();
+
+  try {
+    const res = await fetch('/api/login-desk/open', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ window: ldWin, forceReload }),
+    });
+    const out = await res.json();
+    if (!out.ok) {
+      loadMsg.textContent = `打开失败: ${out.error || '未知错误'}`;
+      return;
+    }
+    loadMsg.style.display = 'none';
+    await ldRefreshFrame();
+    if (ldOpen && ldWin === Number(win)) {
+      ldTimer = setInterval(ldRefreshFrame, 950);
+    }
+  } catch (e) {
+    loadMsg.textContent = `打开失败: ${e.message}`;
+  }
+}
+
+async function ldPrefill() {
+  if (!ldWin) return;
+  try {
+    await fetch('/api/login-desk/prefill', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ window: ldWin }),
+    });
+    toast(`已重填 #${ldWin} 邮箱与密码`);
+    setTimeout(ldRefreshFrame, 300);
+  } catch (e) {
+    toast('预填失败: ' + e.message);
+  }
+}
+
+function ldNextPending() {
+  const accs = getPoolAccounts();
+  const after = accs.find((a) => a.window > (ldWin || 0) && !(a.running && a.pageState === 'playing'));
+  const any = after || accs.find((a) => a.window !== ldWin && !(a.running && a.pageState === 'playing'));
+  if (!any) {
+    toast('🎉 全部 40 个池内小号都已登录在线！', 5000);
+    renderLdChips();
+    return;
+  }
+  ldSelectWin(any.window, false);
+}
+
+async function ldRefreshFrame() {
+  if (!ldOpen || !ldWin || ldBusy) return;
+  ldBusy = true;
+  const targetWin = ldWin;
+  try {
+    const res = await fetch(`/api/login-desk/frame/${targetWin}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const vw = Number(res.headers.get('X-Viewport-W')) || 960;
+    const vh = Number(res.headers.get('X-Viewport-H')) || 760;
+    const state = res.headers.get('X-Page-State') || 'loading';
+    const errText = decodeURIComponent(res.headers.get('X-Err-Text') || '');
+    ldVp = { w: vw, h: vh };
+    const blob = await res.blob();
+    if (!ldOpen || ldWin !== targetWin) return;
+    const url = URL.createObjectURL(blob);
+    const img = document.getElementById('ldImg');
+    img.src = url;
+    if (ldLastBlobUrl) URL.revokeObjectURL(ldLastBlobUrl);
+    ldLastBlobUrl = url;
+
+    const stEl = document.getElementById('ldStateTag');
+    const tipEl = document.getElementById('ldTip');
+    if (state === 'playing') {
+      stEl.className = 'seal seal-live';
+      stEl.textContent = '✅ 已进游戏';
+      if (!ldActivating) {
+        ldActivating = true;
+        await fetch('/api/login-desk/activate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ window: targetWin }),
+        }).catch(() => {});
+        await fetchStatus(true);
+        renderLdChips();
+        toast(`✅ #${targetWin} 登录成功，已自动切 smart 大怪流 + 0fps 省电！`, 3500);
+        if (document.getElementById('ldAutoNext')?.checked) {
+          setTimeout(() => { if (ldOpen && ldWin === targetWin) ldNextPending(); }, 900);
+        }
+      }
+    } else if (state === 'auth') {
+      stEl.className = 'seal seal-smart';
+      stEl.textContent = '待点击验证/登录';
+      if (errText) tipEl.textContent = `页面提示：${errText}`;
+      else tipEl.textContent = '直接点击画面中的人机验证与「登录」按钮即可；登录成功自动切下一个号。';
+    } else {
+      stEl.className = 'seal seal-prep';
+      stEl.textContent = '资源加载中…';
+    }
+  } catch {} finally {
+    ldBusy = false;
+  }
+}
+
+async function onLdImgClick(e) {
+  if (!ldWin) return;
+  const img = e.currentTarget;
+  const rect = img.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const rx = (e.clientX - rect.left) / rect.width;
+  const ry = (e.clientY - rect.top) / rect.height;
+  const x = Math.round(rx * ldVp.w);
+  const y = Math.round(ry * ldVp.h);
+
+  const wrap = document.getElementById('ldImgWrap');
+  const dot = document.createElement('span');
+  dot.className = 'ld-ripple';
+  dot.style.left = `${(rx * 100).toFixed(2)}%`;
+  dot.style.top = `${(ry * 100).toFixed(2)}%`;
+  wrap.appendChild(dot);
+  setTimeout(() => dot.remove(), 480);
+
+  try {
+    await fetch('/api/login-desk/click', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ window: ldWin, x, y }),
+    });
+    setTimeout(ldRefreshFrame, 350);
+    setTimeout(ldRefreshFrame, 1200);
+  } catch (err) {
+    toast('点击发送失败: ' + err.message);
+  }
+}
 
 function resetPoll() {
   clearInterval(pollTimer);

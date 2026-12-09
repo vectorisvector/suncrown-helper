@@ -807,6 +807,23 @@ function readJsonBody(req) {
   });
 }
 
+// 集群大怪共享雷达 + 原子互斥抢怪锁（每只大怪严格仅派 1 个我方高战号独占开打，彻底杜绝自己人内斗！）
+const bossRadar = new Map(); // id -> { id, lv, hp, max, x, y, region, seenAt }
+const bossClaims = new Map(); // id -> { owner, claimedAt, until }
+const bossDeadUntil = new Map(); // id -> timestamp (墓碑防陈旧扫描复活已死大怪)
+
+function pruneBossBroker(now) {
+  for (const [id, b] of bossRadar.entries()) {
+    if (!b || now - (b.seenAt || 0) > 40000 || (bossDeadUntil.get(id) || 0) > now) bossRadar.delete(id);
+  }
+  for (const [id, c] of bossClaims.entries()) {
+    if (!c || (c.until || 0) <= now) bossClaims.delete(id);
+  }
+  for (const [id, until] of bossDeadUntil.entries()) {
+    if (until <= now) bossDeadUntil.delete(id);
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
@@ -815,6 +832,99 @@ const server = http.createServer(async (req, res) => {
       setCorsHeaders(req, res);
       res.writeHead(204);
       res.end();
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/boss/sync') {
+      setCorsHeaders(req, res);
+      const body = await readJsonBody(req);
+      const now = Date.now();
+      const owner = String(body.owner || '');
+      pruneBossBroker(now);
+      for (const did of Array.isArray(body.deadIds) ? body.deadIds : []) {
+        const k = String(did);
+        bossRadar.delete(k);
+        bossClaims.delete(k);
+        bossDeadUntil.set(k, now + 18000);
+      }
+      for (const b of Array.isArray(body.bosses) ? body.bosses : []) {
+        if (!b || b.id == null) continue;
+        const k = String(b.id);
+        if ((bossDeadUntil.get(k) || 0) > now) continue;
+        const hp = Number(b.hp) || 0;
+        if (hp <= 0) {
+          bossRadar.delete(k);
+          bossClaims.delete(k);
+          bossDeadUntil.set(k, now + 18000);
+          continue;
+        }
+        const prev = bossRadar.get(k);
+        bossRadar.set(k, {
+          id: b.id,
+          lv: Number(b.lv) || 1,
+          hp: prev ? Math.min(prev.hp, hp) : hp,
+          max: Number(b.max) || hp,
+          x: Number(b.x) || 0,
+          y: Number(b.y) || 0,
+          region: b.region,
+          seenAt: now,
+        });
+      }
+      const claimedIds = [];
+      for (const [id, c] of bossClaims.entries()) {
+        if (c && c.until > now && c.owner !== owner) claimedIds.push(id);
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, bosses: Array.from(bossRadar.values()), claimedIds }));
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/boss/claim') {
+      setCorsHeaders(req, res);
+      const body = await readJsonBody(req);
+      const now = Date.now();
+      pruneBossBroker(now);
+      const owner = String(body.owner || '');
+      const k = String(body.bossId ?? '');
+      const ttlMs = Math.max(5000, Math.min(35000, Number(body.ttlMs) || 22000));
+      if (!k || !owner) {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: false, reason: 'bad_args' }));
+        return;
+      }
+      if ((bossDeadUntil.get(k) || 0) > now) {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: false, reason: 'dead' }));
+        return;
+      }
+      const cur = bossClaims.get(k);
+      if (cur && cur.until > now && cur.owner !== owner) {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: false, reason: 'claimed', claimedBy: cur.owner }));
+        return;
+      }
+      bossClaims.set(k, { owner, claimedAt: now, until: now + ttlMs });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, bossId: body.bossId }));
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/boss/release') {
+      setCorsHeaders(req, res);
+      const body = await readJsonBody(req);
+      const now = Date.now();
+      const owner = String(body.owner || '');
+      const k = String(body.bossId ?? '');
+      if (k) {
+        const cur = bossClaims.get(k);
+        if (!cur || cur.owner === owner || body.killed) bossClaims.delete(k);
+        if (body.killed) {
+          bossRadar.delete(k);
+          bossDeadUntil.set(k, now + 18000);
+        }
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true }));
       return;
     }
 

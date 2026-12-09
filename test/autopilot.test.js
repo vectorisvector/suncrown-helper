@@ -2924,18 +2924,94 @@ test('v7.2.0 full-map world boss hunt engine: power-safe kill cap, chipped Lv.9/
   });
   assert.equal(pickChipped10?.boss?.id, 10, 'Must immediately snipe chipped Lv.10 boss within killable HP');
 
-  // 3. 配额节拍：每小时前 40 分钟死守 Lv.7+ 不浪费 40次/h 配额在 Lv.5/6 上；40 分后自动放宽至 Lv.6 吃满配额
+  // 3. 配额节拍：每小时前 20 分钟死守 Lv.7+ 不浪费 40次/h 配额；20 分后自动捡漏空闲 Lv.6，40 分后捡漏 Lv.5
   const lowOnly = [
     { id: 6, lv: 6, hp: 81682, max: 81682 },
     { id: 5, lv: 5, hp: 38896, max: 38896 }
   ];
-  assert.equal(P.selectWorldBossHuntTarget({ bosses: lowOnly, shelterLv: 39, power: 165000, minuteOfHour: 10 }), null, 'First 40 min must hold quota for Lv.7+');
-  const pickLate = P.selectWorldBossHuntTarget({ bosses: lowOnly, shelterLv: 39, power: 165000, minuteOfHour: 45 });
-  assert.equal(pickLate?.boss?.id, 6, 'After min 40 should relax to Lv.6 to utilize hourly quota');
+  assert.equal(P.selectWorldBossHuntTarget({ bosses: lowOnly, shelterLv: 39, power: 165000, minuteOfHour: 10 }), null, 'First 20 min must hold quota for Lv.7+');
+  const pickMid = P.selectWorldBossHuntTarget({ bosses: lowOnly, shelterLv: 39, power: 165000, minuteOfHour: 25 });
+  assert.equal(pickMid?.boss?.id, 6, 'After min 20 should relax to Lv.6 to utilize hourly quota');
+  const pickLate = P.selectWorldBossHuntTarget({ bosses: [{ id: 5, lv: 5, hp: 38896, max: 38896 }], shelterLv: 39, power: 165000, minuteOfHour: 45 });
+  assert.equal(pickLate?.boss?.id, 5, 'After min 40 should relax to Lv.5');
 
   // 4. 方案 A 隔离验证：smart 默认启用 bossMode=hunt，goldfarm 保持 bossMode=off 稳产现金流
   const smartCfg = A.applyPresetToConfig(JSON.parse(JSON.stringify(A.DEFAULT_CONFIG)), 'smart');
   const gfCfg = A.applyPresetToConfig(JSON.parse(JSON.stringify(A.DEFAULT_CONFIG)), 'goldfarm');
   assert.equal(smartCfg.world.bossMode, 'hunt');
   assert.equal(gfCfg.world.bossMode, 'off');
+});
+
+test('v7.3.0 fleet mutex boss claim exclusion & 2.4x axe+mage burst squad upgrade', () => {
+  // 1. 集群互斥锁剔除：队友已锁定的 #8 绝不撞车，立刻转抢未锁定的 #7！
+  const bosses = [
+    { id: 8, lv: 8, hp: 360218, max: 360218 },
+    { id: 7, lv: 7, hp: 171532, max: 171532 }
+  ];
+  const pickMutex = P.selectWorldBossHuntTarget({
+    bosses,
+    shelterLv: 39,
+    power: 165000,
+    minuteOfHour: 10,
+    claimedIds: ['8']
+  });
+  assert.equal(pickMutex?.boss?.id, 7, 'Must skip teammate-claimed boss #8 and pick unclaimed #7');
+
+  // 2. 大怪爆发队配兵 (barracksLv>=9)：10 矿工 + 2 商队弩手 + 2 盾卫后，优先招 60% 斧王 (20 DPS) + 40% 火法师 (10 DPS)
+  const baseSquad = [
+    ...new Array(10).fill({ t: 'worker' }),
+    ...new Array(2).fill({ t: 'archer' }),
+    ...new Array(2).fill({ t: 'shield' })
+  ];
+  const hireAxe = P.planSmartHiring({
+    barracksLv: 10,
+    shelterLv: 39,
+    squad: baseSquad,
+    squadCap: 34,
+    inv: { wood: 10000, stone: 10000, gold: 30000, gem: 500 },
+    recruitLv: 30,
+    allowGemHire: true,
+    presetMode: 'smart',
+    bossHuntMode: true
+  });
+  assert.equal(hireAxe?.unitKey, 'axe', 'Boss hunt mode at barracks Lv.10 must recruit high-DPS axe lord');
+
+  const hireMage = P.planSmartHiring({
+    barracksLv: 10,
+    shelterLv: 39,
+    squad: [...baseSquad, ...new Array(6).fill({ t: 'axe' }), ...new Array(2).fill({ t: 'mage' })],
+    squadCap: 34,
+    inv: { wood: 10000, stone: 10000, gold: 30000, gem: 500 },
+    recruitLv: 30,
+    allowGemHire: true,
+    presetMode: 'smart',
+    bossHuntMode: true
+  });
+  assert.equal(hireMage?.unitKey, 'mage', 'After 6 axes vs 2 mages, must balance with fire mage (60/40 ratio)');
+
+  // 3. 满编白板弩手队 (20 弩) 白天在营且资源充裕时，触发无损逐步换装 (upgradeTroopDismiss='archer')
+  const oldArcherSquad = [
+    ...new Array(10).fill({ t: 'worker' }),
+    ...new Array(22).fill({ t: 'archer' }),
+    ...new Array(2).fill({ t: 'shield' })
+  ];
+  const swapErrands = P.evaluateCampErrands({
+    shelterLv: 39,
+    barracksLv: 10,
+    weaponIdx: 37,
+    storeLv: 8,
+    mineLv: 8,
+    inv: { wood: 5000, stone: 5000, gold: 25000, gem: 500 },
+    squad: oldArcherSquad,
+    squadCap: 34,
+    recruitLv: 30,
+    workers: 10,
+    minersOut: true,
+    campCfg: A.DEFAULT_CONFIG.camp,
+    presetMode: 'smart',
+    phase: 'day',
+    allowDismissExcessWorkers: true,
+    bossMode: 'hunt'
+  });
+  assert.equal(swapErrands.upgradeTroopDismiss, 'archer', 'Full archer squad in hunt mode must gradually swap ordinary archers to axe/mage');
 });

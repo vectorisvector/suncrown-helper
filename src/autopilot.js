@@ -602,8 +602,14 @@
       bossScanSectorIdx: Math.floor(Math.random() * 5),
       lastBossScanAt: 0,
       bossScanBusy: false,
+      bossClaimPending: false,
+      bossBrokerDownUntil: 0,
+      bossBrokerClaimedIds: [],
+      bossBrokerPending: new Map(),
+      bossBrokerReqSeq: 1,
+      bossOwnerRand: Math.random().toString(36).slice(2, 8),
       worldBossCache: {},
-      bossHuntStats: preservedHotState?.bossHuntStats || { kills: 0, gems: 0, lastAt: 0 },
+      bossHuntStats: preservedHotState?.bossHuntStats || { kills: 0, stolen: 0, gems: 0, lastAt: 0 },
       failedBossUntil: {},
       worldOpenGuardSince: 0,
       lastCaravanAttemptAt: 0,
@@ -757,7 +763,68 @@
       }
     }
 
-    function ensureBossHooks(net, world) {
+    function getBossBrokerOwner() {
+      return String(refs.world?.myId || runtime.config.ui?.monitorLabel || refs.hud?.nameEl?.textContent?.trim() || `tab_${runtime.bossOwnerRand}`);
+    }
+
+    function getBossBrokerBaseUrl() {
+      const mUrl = String(runtime.config.ui?.monitorUrl || '').trim();
+      if (mUrl) {
+        try {
+          const u = new URL(mUrl);
+          return `${u.origin}/api/boss`;
+        } catch {}
+      }
+      return 'http://127.0.0.1:18888/api/boss';
+    }
+
+    async function bossBrokerCall(endpoint, payload) {
+      const now = Date.now();
+      if (now < (runtime.bossBrokerDownUntil || 0)) return null;
+      const base = getBossBrokerBaseUrl();
+      const url = `${base}/${endpoint}`;
+      const body = { owner: getBossBrokerOwner(), ...(payload || {}) };
+      const useBridge = Boolean(String(runtime.config.ui?.monitorUrl || '').trim());
+      if (useBridge) {
+        return new Promise((resolve) => {
+          const reqId = runtime.bossBrokerReqSeq++;
+          const timer = setTimeout(() => {
+            runtime.bossBrokerPending.delete(reqId);
+            resolve(null);
+          }, 1200);
+          runtime.bossBrokerPending.set(reqId, (data) => {
+            clearTimeout(timer);
+            resolve(data);
+          });
+          try {
+            window.postMessage({ source: BRIDGE_RES, type: 'BOSS_BROKER', reqId, url, payload: body }, window.location.origin);
+          } catch {
+            clearTimeout(timer);
+            runtime.bossBrokerPending.delete(reqId);
+            resolve(null);
+          }
+        });
+      }
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 700) : null;
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: ctrl?.signal
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch {
+        runtime.bossBrokerDownUntil = Date.now() + 60000;
+        return null;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    function ensureBossHooks(net, world, hud) {
       if (net && !net.__scBossApiHooked) {
         net.__scBossApiHooked = true;
         if (typeof net.bossStart === 'function') {
@@ -795,6 +862,18 @@
           return ret;
         };
       }
+      if (hud && typeof hud.arenaResult === 'function' && !hud.__scBossResHooked) {
+        hud.__scBossResHooked = true;
+        const origArenaResult = hud.arenaResult.bind(hud);
+        hud.arenaResult = function (payload) {
+          try {
+            if (payload && !payload.world) {
+              window.__SC_ON_BOSS_EVENT__?.({ type: 'arena_result', res: payload });
+            }
+          } catch {}
+          return origArenaResult(payload);
+        };
+      }
     }
 
     window.__SC_ON_BOSS_EVENT__ = (ev) => {
@@ -806,6 +885,9 @@
         else delete cache[ev.boss.id];
       } else if (ev.type === 'start_err') {
         const code = String(ev.code || '');
+        if (ev.bossId != null) {
+          bossBrokerCall('release', { bossId: ev.bossId, killed: code === 'boss_gone' || code === 'gone' });
+        }
         if (code === 'boss_hour') {
           runtime.bossHourUntil = now + 180000;
           addLog('🏆 本小时 40 场大怪已打满 · 自动切回挖矿发育，3分钟后复检');
@@ -815,21 +897,28 @@
           runtime.failedBossUntil[ev.bossId] = now + 25000;
           delete cache[ev.bossId];
         }
-      } else if (ev.type === 'end_ok' && ev.res) {
+      } else if (ev.type === 'arena_result' && ev.res) {
         const r = ev.res;
         const got = r.got || {};
         const gemGot = Math.max(0, Math.floor(Number(got.gem) || 0));
         const goldGot = Math.max(0, Math.floor(Number(got.gold) || 0));
-        if (r.killed || Number(r.hp) <= 0) {
-          if (runtime.lastHuntBossId != null) delete cache[runtime.lastHuntBossId];
+        const dead = Boolean(r.killed || r.gone || Number(r.hp) <= 0);
+        if (runtime.lastHuntBossId != null) {
+          if (dead) delete cache[runtime.lastHuntBossId];
+          bossBrokerCall('release', { bossId: runtime.lastHuntBossId, killed: dead });
         }
-        if (gemGot > 0 || r.killed) {
-          runtime.bossHuntStats = runtime.bossHuntStats || { kills: 0, gems: 0, lastAt: 0 };
-          if (r.killed) runtime.bossHuntStats.kills++;
+        runtime.bossHuntStats = runtime.bossHuntStats || { kills: 0, stolen: 0, gems: 0, lastAt: 0 };
+        runtime.bossHuntStats.lastAt = now;
+        const secTxt = r.sec != null ? `${r.sec}s` : '?s';
+        const lvTxt = r.lv || runtime.lastHuntBossLv || '?';
+        if (r.killed || gemGot > 0) {
+          runtime.bossHuntStats.kills++;
           runtime.bossHuntStats.gems += gemGot;
-          runtime.bossHuntStats.lastAt = now;
           const relTxt = got.relic ? ` +圣物(${got.relic})` : '';
-          addLog(`🐉 ${r.killed ? '斩杀' : '重创'} Lv.${runtime.lastHuntBossLv || '?'} 大怪：+${gemGot} 钻 +${goldGot} 金${relTxt}`);
+          addLog(`🐉 斩杀 Lv.${lvTxt} 大怪 (${secTxt})：+${gemGot} 钻 +${goldGot} 金${relTxt}`);
+        } else if (r.gone) {
+          runtime.bossHuntStats.stolen = (runtime.bossHuntStats.stolen || 0) + 1;
+          addLog(`⚔️ Lv.${lvTxt} 大怪被他服抢先 (${secTxt})：+${goldGot} 金`);
         }
       }
     };
@@ -843,7 +932,7 @@
     window.__SC_HOOK_NET_DIAG__ = hookNetDiagnostics;
     if (refs.game) hookGameLoad(refs.game);
     if (refs.net) hookNetDiagnostics(refs.net);
-    if (refs.net || refs.world) ensureBossHooks(refs.net, refs.world);
+    if (refs.net || refs.world || refs.hud) ensureBossHooks(refs.net, refs.world, refs.hud);
 
     if (!window.__SC_GLOBAL_HOOKS_INSTALLED__) {
       window.__SC_GLOBAL_HOOKS_INSTALLED__ = true;
@@ -1084,6 +1173,12 @@
           } else if (c.action === 'preset' && typeof window.__SC_SET_PRESET__ === 'function') {
             window.__SC_SET_PRESET__(c.value);
           }
+        }
+      } else if (msg.type === 'BOSS_BROKER_RES' && msg.reqId != null) {
+        const resolver = runtime.bossBrokerPending?.get(msg.reqId);
+        if (resolver) {
+          runtime.bossBrokerPending.delete(msg.reqId);
+          resolver(msg.ok ? msg.data : null);
         }
       } else if (msg.type === 'UPDATE_INFO' && msg.info) {
         runtime.updateInfo = msg.info;
@@ -1714,9 +1809,9 @@
           (allowQuestBoss && (isMainBossQuest || Boolean(questDir?.wantBoss)) && (g.power || 0) >= 240));
 
       if (wCfg.bossMode === 'hunt') {
-        ensureBossHooks(refs.net, world);
+        ensureBossHooks(refs.net, world, refs.hud);
         if (g.phase === 'day' && g.left >= 18 && !g.arena && !g.down && g.leftVillage && now >= (runtime.bossHourUntil || 0)) {
-          // 1) 后台轮询扫描全图 5 大区块（每 3.2s 扫 1 个区块，绝不打开 world.open 冻结主世界挖矿！）
+          // 1) 后台轮询扫描全图 5 大区块（每 3.0s 扫 1 个区块，并同步到集群共享雷达 + 拿回队友已锁定列表，21 号合力 0.5 秒覆盖全图！）
           const SECTORS = [
             [30, 30],
             [90, 30],
@@ -1725,30 +1820,46 @@
             [60, 60]
           ];
           const net = refs.net || world.net;
-          if (net && typeof net.worldArea === 'function' && !runtime.bossScanBusy && now - (runtime.lastBossScanAt || 0) >= 3200) {
+          if (net && typeof net.worldArea === 'function' && !runtime.bossScanBusy && now - (runtime.lastBossScanAt || 0) >= 3000) {
             runtime.bossScanBusy = true;
             runtime.lastBossScanAt = now;
             const [sx, sy] = SECTORS[runtime.bossScanSectorIdx % SECTORS.length];
             runtime.bossScanSectorIdx = (runtime.bossScanSectorIdx + 1) % SECTORS.length;
             net
               .worldArea(sx, sy, 35)
-              .then((areaData) => {
+              .then(async (areaData) => {
                 const cache = runtime.worldBossCache || (runtime.worldBossCache = {});
                 const ts = Date.now();
                 const seenIds = new Set();
+                const freshList = [];
+                const deadIds = [];
                 for (const b of areaData?.bosses || []) {
                   if (!b || b.id == null) continue;
                   seenIds.add(b.id);
-                  if (Number(b.hp) > 0) cache[b.id] = { ...b, _seenAt: ts };
-                  else delete cache[b.id];
+                  if (Number(b.hp) > 0) {
+                    cache[b.id] = { ...b, _seenAt: ts };
+                    freshList.push(b);
+                  } else {
+                    delete cache[b.id];
+                    deadIds.push(b.id);
+                  }
                 }
-                // 清理该区块内已消失的大怪及超过 45s 的陈旧缓存
                 const a = areaData?.area;
                 for (const [k, v] of Object.entries(cache)) {
-                  if (!v || ts - (v._seenAt || 0) > 45000) {
+                  if (!v || ts - (v._seenAt || 0) > 40000) {
                     delete cache[k];
                   } else if (a && v.x >= a.x0 && v.x <= a.x1 && v.y >= a.y0 && v.y <= a.y1 && !seenIds.has(v.id)) {
                     delete cache[k];
+                    deadIds.push(v.id);
+                  }
+                }
+                const syncRes = await bossBrokerCall('sync', { bosses: freshList, deadIds });
+                if (syncRes && syncRes.ok) {
+                  runtime.bossBrokerClaimedIds = Array.isArray(syncRes.claimedIds) ? syncRes.claimedIds : [];
+                  for (const sb of Array.isArray(syncRes.bosses) ? syncRes.bosses : []) {
+                    if (sb && sb.id != null && Number(sb.hp) > 0) {
+                      cache[sb.id] = { ...sb, _seenAt: Math.max(ts, Number(sb.seenAt) || ts) };
+                    }
                   }
                 }
               })
@@ -1758,16 +1869,16 @@
               });
           }
 
-          // 2) 合并全图缓存 + world.data.bosses，挑选战力安全可秒杀的最高级大怪直接发起挑战（免打开大地图！）
+          // 2) 合并全图缓存 + 共享雷达，剔除已被队友锁定的大怪，原子申请集群排他锁后直奔秒杀！
           const squadOk = (g.squad?.length || 0) >= Math.max(4, Math.floor((g.cap || 0) * 0.65));
           const huntReady = combatAlliesCount >= Math.min(6, Math.max(2, (g.cap || 0) - (g.workers || 0))) && heroHpOk && squadOk;
-          if (huntReady && now - (runtime.lastBossFightAt || 0) >= 4500) {
+          if (huntReady && !runtime.bossClaimPending && now - (runtime.lastBossFightAt || 0) >= 4200) {
             const cache = runtime.worldBossCache || (runtime.worldBossCache = {});
             for (const b of world.data?.bosses || []) {
               if (b && b.id != null && Number(b.hp) > 0) cache[b.id] = { ...b, _seenAt: now };
             }
-            const poolBosses = Object.values(cache).filter((b) => b && Number(b.hp) > 0 && now - (b._seenAt || 0) <= 45000);
-            const livePower = Number(g.summary?.()?.power) || Number(g.power) || 0;
+            const poolBosses = Object.values(cache).filter((b) => b && Number(b.hp) > 0 && now - (b._seenAt || 0) <= 40000);
+            const livePower = Number(g.power) || Number(g.summary?.()?.power) || 0;
             const pick = P.selectWorldBossHuntTarget({
               bosses: poolBosses,
               shelterLv: g.shelter?.lv || 1,
@@ -1775,26 +1886,46 @@
               minLv: Number(wCfg.bossHuntMinLv) > 0 ? Number(wCfg.bossHuntMinLv) : null,
               minuteOfHour: new Date(now).getMinutes(),
               failedIds: runtime.failedBossUntil,
+              claimedIds: runtime.bossBrokerClaimedIds,
               nowMs: now
             });
             if (pick?.boss && typeof world.onBossFight === 'function') {
               const boss = pick.boss;
-              runtime.lastBossFightAt = now;
-              runtime.lastHuntBossLv = boss.lv;
-              runtime.lastHuntBossId = boss.id;
-              const hpPct = boss.max > 0 ? Math.round((boss.hp / boss.max) * 100) : 100;
-              addLog(`🐉 全图抢怪：挑战 Lv.${boss.lv} 大怪 #${boss.id} (血量 ${hpPct}% · 门槛Lv.${pick.effectiveMinLv}+)`);
-              Promise.resolve(world.onBossFight({ id: boss.id, lv: boss.lv, hp: boss.hp, max: boss.max })).finally(() => {
-                setTimeout(() => {
-                  try {
-                    const gNow = refs.game;
-                    if (gNow && !gNow.arena) {
-                      runtime.failedBossUntil[boss.id] = Date.now() + 25000;
-                      delete runtime.worldBossCache[boss.id];
-                    }
-                  } catch {}
-                }, 2600);
-              });
+              runtime.bossClaimPending = true;
+              bossBrokerCall('claim', { bossId: boss.id, ttlMs: 22000 })
+                .then((claimRes) => {
+                  runtime.bossClaimPending = false;
+                  if (claimRes && claimRes.ok === false) {
+                    runtime.failedBossUntil[boss.id] = Date.now() + 20000;
+                    if (claimRes.reason === 'dead') delete runtime.worldBossCache[boss.id];
+                    return;
+                  }
+                  const gNow = refs.game;
+                  if (!gNow || gNow.arena || gNow.down || gNow.phase !== 'day' || gNow.left < 15) {
+                    bossBrokerCall('release', { bossId: boss.id, killed: false });
+                    return;
+                  }
+                  runtime.lastBossFightAt = Date.now();
+                  runtime.lastHuntBossLv = boss.lv;
+                  runtime.lastHuntBossId = boss.id;
+                  const hpPct = boss.max > 0 ? Math.round((boss.hp / boss.max) * 100) : 100;
+                  addLog(`🐉 独占抢怪：挑战 Lv.${boss.lv} 大怪 #${boss.id} (血量 ${hpPct}% · 门槛Lv.${pick.effectiveMinLv}+)`);
+                  Promise.resolve(world.onBossFight({ id: boss.id, lv: boss.lv, hp: boss.hp, max: boss.max })).finally(() => {
+                    setTimeout(() => {
+                      try {
+                        const gCheck = refs.game;
+                        if (gCheck && !gCheck.arena) {
+                          runtime.failedBossUntil[boss.id] = Date.now() + 25000;
+                          delete runtime.worldBossCache[boss.id];
+                          bossBrokerCall('release', { bossId: boss.id, killed: false });
+                        }
+                      } catch {}
+                    }, 2600);
+                  });
+                })
+                .catch(() => {
+                  runtime.bossClaimPending = false;
+                });
               return true;
             }
           }
@@ -3044,21 +3175,10 @@
         const hero = g.hero;
         const enemies = g.enemies || [];
         const arenaCenter = { x: Number(g.arena.x) || 0, z: Number(g.arena.z) || 0 };
-        const flameMages = (g.squad || []).filter((u) => u && (u.t === 'e_flamesage' || u.t === 'mage') && u.hp > 0);
-        let tgt = null;
-        let minMobD = Infinity;
-        for (const e of enemies) {
-          if (!e || e.arenaBoss) continue;
-          const dHero = P.dist2D(hero.x, hero.z, e.x, e.z);
-          const nearMage = flameMages.some((m) => P.dist2D(m.x, m.z, e.x, e.z) < 4.5);
-          if (nearMage || dHero < 7) {
-            if (dHero < minMobD) {
-              minMobD = dHero;
-              tgt = e;
-            }
-          }
-        }
-        if (!tgt) tgt = enemies.find((e) => e.arenaBoss) || enemies[0] || null;
+        // v7.3.0 极限抢首杀：源码 updateArena 在 arenaBoss 倒下瞬间立刻结束战斗并清除全场小怪！
+        // 100% 全程集火 arenaBoss，绝不分心清理小怪白送 3~5 秒给对手抢先手！
+        const bossEnemy = enemies.find((e) => e && e.arenaBoss);
+        const tgt = bossEnemy || enemies[0] || null;
         const act = P.decideCombatAction({
           hero: { ...hero, maxHp: g.maxHp || 100 },
           target: tgt ? { ...tgt, radius: g.cfg?.enemies?.[tgt.kind]?.radius || 0.8 } : null,
@@ -3288,7 +3408,8 @@
         phase: g.phase,
         gemBound: g.gemBound || 0,
         protectTradableGems: Boolean(cfg.market?.protectTradableGems),
-        allowDismissExcessWorkers: cfg.presetMode === 'smart'
+        allowDismissExcessWorkers: cfg.presetMode === 'smart',
+        bossMode: cfg.world?.bossMode || 'quest'
       });
 
       if (g.inCamp) {
@@ -3321,7 +3442,7 @@
           tryEconCall('nftCollect', 15000, () => g.nftCollect(), '自动收取 NFT 矿机');
         }
 
-        // 升级模式自动精简打金遗留的多余矿工（如 17 -> 6），腾出宝贵人口招满战斗弩手！
+        // 升级模式自动精简打金遗留的多余矿工（如 17 -> 10），腾出宝贵人口招满高爆发兵！
         if (campErrands.dismissExcessWorker && typeof g.dismiss === 'function') {
           if (
             tryEconCall(
@@ -3329,6 +3450,17 @@
               1200,
               () => g.dismiss('worker'),
               `升级模式精简多余矿工 (${campErrands.workerCount}→${campErrands.targetWorkers})`
+            )
+          ) {
+            runtime.campErrandWaitSince = now;
+          }
+        } else if (campErrands.upgradeTroopDismiss && typeof g.dismiss === 'function') {
+          if (
+            tryEconCall(
+              'dismiss',
+              1600,
+              () => g.dismiss(campErrands.upgradeTroopDismiss),
+              `大怪爆发队换装：退编普通弩手换招斧王/火法师`
             )
           ) {
             runtime.campErrandWaitSince = now;

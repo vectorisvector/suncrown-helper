@@ -158,7 +158,7 @@ chrome.alarms?.onAlarm.addListener((alarm) => {
   }
 });
 
-const LAN_REPORT_RE = /^https?:\/\/(127\.0\.0\.1|localhost|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?\/api\/report$/i;
+const LAN_REPORT_RE = /^https?:\/\/(127\.0\.0\.1|localhost|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?\/api\/(report|boss\/(sync|claim|release))$/i;
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg) return;
@@ -170,6 +170,26 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     chrome.tabs.create({ url: msg.url });
     sendResponse({ ok: true });
     return;
+  }
+  if (msg.type === 'SC_BOSS_BROKER' && typeof msg.url === 'string' && LAN_REPORT_RE.test(msg.url.trim())) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 1200);
+    fetch(msg.url.trim(), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(msg.payload || {}),
+      signal: ctrl.signal
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        clearTimeout(timer);
+        sendResponse({ ok: true, data });
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        sendResponse({ ok: false, error: err?.message || 'net_err' });
+      });
+    return true;
   }
   if (msg.type === 'SC_MONITOR_REPORT' && typeof msg.url === 'string' && LAN_REPORT_RE.test(msg.url.trim())) {
     const ctrl = new AbortController();

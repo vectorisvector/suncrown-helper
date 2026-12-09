@@ -1653,7 +1653,8 @@
     defaultUnit = 'archer',
     allowGemHire = false,
     needCaravanFodder = false,
-    presetMode = 'smart'
+    presetMode = 'smart',
+    bossHuntMode = false
   } = {}) {
     const curSquad = Array.isArray(squad) ? squad : [];
     if (barracksLv <= 0 || curSquad.length >= squadCap) return null;
@@ -1662,6 +1663,8 @@
     const workers = countOf('worker');
     const archers = countOf('archer');
     const shields = countOf('shield');
+    const axes = countOf('axe');
+    const mages = countOf('mage');
 
     const canHire = (uKey) => {
       const def = F.UNITS[uKey];
@@ -1688,25 +1691,37 @@
 
     // 2. 矿工配比（与营地精简逻辑共用 computeTargetWorkerCount，确保招兵与精简基准完全一致）：
     const isGoldFarm = presetMode === 'goldfarm' && shelterLv >= 12;
-    const targetWorkers = computeTargetWorkerCount(shelterLv, squadCap, presetMode);
+    const targetWorkers = computeTargetWorkerCount(shelterLv, squadCap, presetMode, bossHuntMode);
     if (workers < targetWorkers && canHire('worker')) {
       return { unitKey: 'worker', reason: 'miners_boost' };
     }
 
-    // 3. 商队炮灰预留或前期隔墙火力：至少确保 3 只弩手
-    const targetArchers = needCaravanFodder ? Math.max(2, archers + 1) : barracksLv >= 2 ? 3 : 0;
+    // 3. 商队炮灰预留或前期隔墙火力：高阶大怪流 (bossHuntMode && barracksLv>=7) 仅留 2 只弩手做商队炮灰，把全部人口留给 2.4x 秒伤的斧王+火法师！
+    const useBossBurstSquad = Boolean(bossHuntMode && !isGoldFarm && barracksLv >= 7);
+    const targetArchers = useBossBurstSquad ? 2 : needCaravanFodder ? Math.max(2, archers + 1) : barracksLv >= 2 ? 3 : 0;
     if (archers < targetArchers && canHire('archer')) {
       return { unitKey: 'archer', reason: 'archer_core' };
     }
 
-    // 4. 源码实测最优守城+推图配比（v4.6.0 重构）：
-    //    - 夜晚守城时游戏强制全员站定在墙内 1.4m 处不移动，盾卫/刺客仅 1.6m 射程隔墙基本摸不到怪，且刺客会大幅虚高 nightPlan 怪血预算导致围墙被啃爆！
-    //    - 弩手 (archer) 仅 32 金且拥有 11m 超远射程，隔墙 360° 全程输出零虚高，是守城与性价比之王；
-    //    - 盾卫 (shield) 仅在战斗位充裕时保留最多 1~2 只供白天推据点嘲讽扛伤，其余战斗人口全部优先填满弩手！
+    // 4. 源码实测最优配比：
+    //    - 高阶大怪刷钻流 (v7.3.0, barracksLv >= 7)：2 盾卫嘲讽扛伤 + 60% 斧王 (20 DPS / 240 HP，弩手 2.87x 输出) + 40% 火法师 (10 DPS AOE)，压极限击杀时间抢首杀独吞钻石！
+    //    - 普通发育/守城模式：2 盾卫 + 其余填满高性价比 11m 射程弩手。
     const combatSlots = Math.max(1, squadCap - Math.max(workers, targetWorkers));
     const maxShields = isGoldFarm ? 0 : combatSlots >= 12 ? 2 : combatSlots >= 6 ? 1 : 0;
-    if (barracksLv >= 4 && shields < maxShields && archers >= 4 && canHire('shield')) {
+    if (barracksLv >= 4 && shields < maxShields && (useBossBurstSquad || archers >= 4) && canHire('shield')) {
       return { unitKey: 'shield', reason: 'frontline_tank' };
+    }
+    if (useBossBurstSquad) {
+      if (barracksLv >= 9) {
+        const wantAxe = axes <= Math.ceil((axes + mages) * 0.6);
+        if (wantAxe && canHire('axe')) return { unitKey: 'axe', reason: 'boss_burst_axe' };
+        if (canHire('mage')) return { unitKey: 'mage', reason: 'boss_burst_mage' };
+        if (canHire('axe')) return { unitKey: 'axe', reason: 'boss_burst_axe' };
+      } else {
+        if (canHire('mage')) return { unitKey: 'mage', reason: 'boss_burst_mage' };
+      }
+      const curCombat = curSquad.filter((u) => u && u.t !== 'worker').length;
+      if (curCombat >= 10) return null;
     }
     if (canHire('archer')) {
       return { unitKey: 'archer', reason: 'archer_wall_core' };
@@ -1750,10 +1765,14 @@
     return F.canAfford(inv, totalCost);
   }
 
-  function computeTargetWorkerCount(shelterLv = 0, squadCap = 0, presetMode = 'smart') {
+  function computeTargetWorkerCount(shelterLv = 0, squadCap = 0, presetMode = 'smart', bossHuntMode = false) {
     const cap = Math.max(0, Math.floor(Number(squadCap) || 0));
     if (presetMode === 'goldfarm' && shelterLv >= 12) {
       return Math.max(6, cap - 4);
+    }
+    if (bossHuntMode && shelterLv >= 18) {
+      // 大怪刷钻流：10 名矿工稳产木石金 + 剩余全部人口给斧王/火法师拉满秒杀 DPS！
+      return Math.max(6, Math.min(10, Math.round(cap * 0.32)));
     }
     if (shelterLv >= 18) {
       // Lv.18+ 全力升级（3~4 箭塔已稳，高阶升级极吃木石金钻）：40% 矿工 / 60% 战斗兵（上限 12，例如 27 人口配 11 矿 + 16 兵）
@@ -1805,7 +1824,8 @@
     phase = 'day',
     gemBound = 0,
     protectTradableGems = false,
-    allowDismissExcessWorkers = false
+    allowDismissExcessWorkers = false,
+    bossMode = 'quest'
   } = {}) {
     const reasons = [];
     let urgentReturn = false;
@@ -1896,7 +1916,8 @@
     // 冲级防抢金币：按「战斗人口槽 (总上限-矿工)」计算战斗兵健康度 (>=65% 且 >=6 人)；健康时招兵仅可使用「高优升级预留后的剩余金币」，防止高价招兵把升老家/武器的金币吃光！
     const workerCountNow = (squad || []).filter((u) => u && u.t === 'worker').length;
     const isGoldFarmMiners = presetMode === 'goldfarm' && shelterLv >= 12;
-    const targetWorkersNow = computeTargetWorkerCount(shelterLv, squadCap, presetMode);
+    const isBossHuntMode = Boolean(bossMode === 'hunt' && presetMode === 'smart');
+    const targetWorkersNow = computeTargetWorkerCount(shelterLv, squadCap, presetMode, isBossHuntMode);
     const needEssentialWorkers = workerCountNow < targetWorkersNow;
     const excessWorkers =
       allowDismissExcessWorkers && presetMode === 'smart' && workerCountNow > targetWorkersNow
@@ -1906,6 +1927,26 @@
     if (dismissExcessWorker) {
       reasons.push(`精简矿工(${workerCountNow}→${targetWorkersNow})`);
       if (excessWorkers >= 3) urgentReturn = true;
+    }
+    // 大怪刷钻流 (v7.3.0)：兵营 Lv.7+ 且满编时，逐步将多余白板弩手 (保留 2 只商队炮灰) 无损换装成 2.4x 秒伤的斧王/火法师！
+    const ordinaryArchers = (squad || []).filter((u) => u && u.t === 'archer' && !u.c).length;
+    const nextBurstUnit = barracksLv >= 9 ? 'axe' : 'mage';
+    const burstCost = F.unitHireCost(nextBurstUnit, recruitLv);
+    const canSwapArcherToBurst = Boolean(
+      isBossHuntMode &&
+      barracksLv >= 7 &&
+      phase === 'day' &&
+      !dismissExcessWorker &&
+      missingSlots === 0 &&
+      ordinaryArchers > 2 &&
+      burstCost &&
+      F.canAfford(spendInv, burstCost) &&
+      (Number(spendInv.gem) || 0) >= 80 &&
+      (Number(spendInv.gold) || 0) >= Math.max(1500, (Number(burstCost.gold) || 0) * 3)
+    );
+    const upgradeTroopDismiss = canSwapArcherToBurst ? 'archer' : null;
+    if (upgradeTroopDismiss) {
+      reasons.push(`换装${barracksLv >= 9 ? '斧王/法师' : '火法师'}(余${ordinaryArchers}弩)`);
     }
     const combatCap = Math.max(1, squadCap - Math.max(workers, workerCountNow));
     const healthySquad = combatCount >= Math.max(6, Math.floor(combatCap * 0.65));
@@ -1954,7 +1995,8 @@
             defaultUnit: campCfg.hireUnit || 'archer',
             allowGemHire: campCfg.allowGemHire !== false,
             needCaravanFodder: wantCaravanArcher,
-            presetMode
+            presetMode,
+            bossHuntMode: isBossHuntMode
           })
         : null;
     if (allowWorkerGemOverride && hirePlan && hirePlan.unitKey !== 'worker' && !F.canAfford(spendInv, F.unitHireCost(hirePlan.unitKey, recruitLv) || {})) {
@@ -1980,6 +2022,7 @@
       upgradePlan: upg,
       hirePlan,
       dismissExcessWorker,
+      upgradeTroopDismiss,
       excessWorkers,
       targetWorkers: targetWorkersNow,
       workerCount: workerCountNow,
@@ -2587,10 +2630,11 @@
   }
 
   /**
-   * 全图抢大怪刷钻流目标选择器 (v7.2.0)：
+   * 全图抢大怪刷钻流目标选择器 (v7.3.0)：
    *  - 结合本号真实战力估算安全可击杀血线 (estKillableHp = max(25000, power * 3.2))，绝不拿 16W 战力硬刚满血 158W Lv.10 浪费 30s 与战损；
+   *  - 严格剔除已被我方其他账号独占锁定的大怪 (claimedIds)，彻底消除集群内部撞车自残！
    *  - 一旦高阶 Lv.9/10 被别人打成残血且 hp <= estKillableHp，最高优先级秒抢收割 18~20 可交易钻！
-   *  - 智能配额节拍：每小时前 40 分钟死守高阶 (Lv.>=minLv，Lv.32+ 默认 Lv.7+) 不浪费 40次/h 配额；后 20 分钟按需温和放宽至 Lv.6 / Lv.5 吃满每小时配额。
+   *  - 高 EV 智能配额节拍：每小时前 20 分钟死守 Lv.7+；20~39 分在无空闲 Lv.7+ 时自动捡漏空闲 Lv.6 (+12钻/2秒)；40~59 分允许捡漏 Lv.5 (+10钻/1秒)，绝不空耗 40次/h 配额。
    */
   function selectWorldBossHuntTarget({
     bosses = [],
@@ -2599,11 +2643,11 @@
     minLv = null,
     minuteOfHour = 0,
     failedIds = null,
+    claimedIds = null,
     nowMs = Date.now()
   } = {}) {
     const lv = Math.max(1, Math.floor(Number(shelterLv) || 1));
     const pwr = Math.max(0, Number(power) || 0);
-    // 实测校准：165K 战力约 20K DPS，25s 安全击杀上限 ~528K HP（无伤秒 Lv.5~8 + 秒收割残血 Lv.9~10）
     const estKillableHp = Math.max(25000, pwr * 3.2);
     const baseMinLv =
       minLv != null && Number.isFinite(Number(minLv))
@@ -2616,14 +2660,15 @@
         ? 5
         : 1;
     const min = Math.max(0, Math.min(59, Math.floor(Number(minuteOfHour) || 0)));
-    // 配额节奏：0~39 分严选 baseMinLv (如 Lv.7+)；40~54 分允许补打 baseMinLv-1 (如 Lv.6)；55~59 分允许补打 baseMinLv-2 (如 Lv.5)
-    const effectiveMinLv = min >= 55 ? Math.max(1, baseMinLv - 2) : min >= 40 ? Math.max(1, baseMinLv - 1) : baseMinLv;
+    const effectiveMinLv = min >= 40 ? Math.max(1, baseMinLv - 2) : min >= 20 ? Math.max(1, baseMinLv - 1) : baseMinLv;
+    const claimedSet = claimedIds ? new Set(Array.from(claimedIds, (x) => String(x))) : null;
 
     const alive = (bosses || []).filter((b) => {
       if (!b || b.id == null) return false;
       const hp = Number(b.hp);
       if (!Number.isFinite(hp) || hp <= 0) return false;
       if (failedIds && failedIds[b.id] > nowMs) return false;
+      if (claimedSet && claimedSet.has(String(b.id))) return false;
       const bLv = Math.max(1, Number(b.lv) || 1);
       if (bLv < effectiveMinLv) return false;
       if (hp > estKillableHp) return false;
@@ -2633,8 +2678,8 @@
 
     alive.sort((a, b) => {
       const lvDiff = (Number(b.lv) || 1) - (Number(a.lv) || 1);
-      if (lvDiff !== 0) return lvDiff; // 优先最高级大怪（单只 14~20 可交易钻）
-      return (Number(a.hp) || 0) - (Number(b.hp) || 0); // 同级优先残血秒收割
+      if (lvDiff !== 0) return lvDiff;
+      return (Number(a.hp) || 0) - (Number(b.hp) || 0);
     });
     return {
       boss: alive[0],

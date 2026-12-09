@@ -72,6 +72,18 @@
           }
         });
       } catch {}
+    } else if (msg.type === 'BOSS_BROKER' && typeof msg.url === 'string' && msg.reqId != null) {
+      try {
+        chrome.runtime.sendMessage({ type: 'SC_BOSS_BROKER', url: msg.url, payload: msg.payload || {} }, (res) => {
+          if (chrome.runtime.lastError) {
+            sendToMain({ type: 'BOSS_BROKER_RES', reqId: msg.reqId, ok: false });
+            return;
+          }
+          sendToMain({ type: 'BOSS_BROKER_RES', reqId: msg.reqId, ok: Boolean(res?.ok), data: res?.data || null });
+        });
+      } catch {
+        sendToMain({ type: 'BOSS_BROKER_RES', reqId: msg.reqId, ok: false });
+      }
     }
   };
 

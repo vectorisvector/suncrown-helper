@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v7.0.2**
+当前最新版本：**v7.1.0**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v7.0.2)
-v7.0.2: 修复 goldfarm_prep (Lv.0-17) 因 effectiveMode=smart 导致绑定钻为0卡死不升老家的根因；动态市场校准适配实时 USDT 行情（反钓鱼硬底调至 zsh.0004、USDT 每单封顶 300 钻快周转、旧高价死单自动撤单重挂平价）
+## 最近更新 (v7.1.0)
+v7.1.0: 冲级模式 (smart) 默认开启溢余钻平滑变现（按当前等级动态留足未来2级老家+2级武器+兵营与招兵缓冲钻，不护钻不锁级不抽卡；超出部分 0% 平价跟挂 USDT，单号最多同时挂 1 单防砸盘 + 自动防压价重挂）

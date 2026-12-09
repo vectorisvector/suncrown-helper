@@ -1,8 +1,8 @@
 {
-  "version": "7.0.2",
-  "tag": "v7.0.2",
-  "releasedAt": "2026-12-08T22:58:47.174Z",
-  "notes": "v7.0.2: 修复 goldfarm_prep (Lv.0-17) 因 effectiveMode=smart 导致绑定钻为0卡死不升老家的根因；动态市场校准适配实时 USDT 行情（反钓鱼硬底调至 zsh.0004、USDT 每单封顶 300 钻快周转、旧高价死单自动撤单重挂平价）",
+  "version": "7.1.0",
+  "tag": "v7.1.0",
+  "releasedAt": "2026-12-09T08:53:35.594Z",
+  "notes": "v7.1.0: 冲级模式 (smart) 默认开启溢余钻平滑变现（按当前等级动态留足未来2级老家+2级武器+兵营与招兵缓冲钻，不护钻不锁级不抽卡；超出部分 0% 平价跟挂 USDT，单号最多同时挂 1 单防砸盘 + 自动防压价重挂）",
   "cdnDownloadUrl": "https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip",
   "downloadUrl": "https://github.com/vectorisvector/suncrown-helper/releases/latest/download/suncrown-helper-latest.zip",
   "releasePage": "https://github.com/vectorisvector/suncrown-helper/releases/latest"

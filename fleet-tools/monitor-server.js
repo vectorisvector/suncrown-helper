@@ -933,8 +933,11 @@ async function bossCoordTick() {
         if (usedAccs.has(acc.w)) return false;
         const estKillableHp = Math.max(25000, (acc.power || 0) * 3.8);
         if (bHp > estKillableHp) return false;
-        // 20 号池内共享 840 次/h 充裕配额：始终按 Lv.10→9→8→7→6→5 优先派单，无高阶空闲时全时段允许空闲号 1 秒捡漏 Lv.4 (+8钻/1秒)！
-        const effectiveMinLv = acc.lv >= 18 ? 4 : 1;
+        // 40 号池按真实战力动态分级（始终按 Lv.10→9→8→7→6→5→4→3→2→1 降序优先派单）：
+        //   - 成熟高战 (>=80k)：Lv.4+（高星优先，无高星时 1 秒捡漏无主 Lv.4 +8钻）
+        //   - 爬坡中战 (30k–80k)：Lv.3+（收割 Lv.3 +6钻 与 Lv.4 +8钻）
+        //   - 刚转冲级号 (<30k)：Lv.1+（捡漏高战不要的 Lv.1–Lv.3，零撞车立刻赚服务端直发活钻！）
+        const effectiveMinLv = acc.power >= 80000 ? 4 : acc.power >= 30000 ? 3 : 1;
         if (bLv < effectiveMinLv) return false;
         if ((acc.failedIds || []).includes(k)) return false;
         return true;
@@ -946,7 +949,7 @@ async function bossCoordTick() {
         candidates.sort((a, b2) => (a.kills || 0) - (b2.kills || 0) || (a.lastBossAt || 0) - (b2.lastBossAt || 0) || (b2.power || 0) - (a.power || 0));
       }
       const acc = candidates[0];
-      const effectiveMinLv = acc.lv >= 18 ? 4 : 1;
+      const effectiveMinLv = acc.power >= 80000 ? 4 : acc.power >= 30000 ? 3 : 1;
       usedAccs.add(acc.w);
       bossClaims.set(k, { owner: `pool_${acc.w}`, claimedAt: now, until: now + 22000 });
       dispatches.push({ acc, boss: b, effectiveMinLv });
@@ -1194,6 +1197,6 @@ server.listen(PORT, HOST, () => {
   console.log(`[monitor] Suncrown Fleet Dashboard listening on http://${HOST}:${PORT}/`);
   backgroundPollTick();
   setInterval(backgroundPollTick, 4500);
-  setInterval(bossCoordTick, 900);
+  setInterval(bossCoordTick, 1200);
   setInterval(autoHealTick, 25000);
 });

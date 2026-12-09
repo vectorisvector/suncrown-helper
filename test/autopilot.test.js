@@ -2895,8 +2895,47 @@ test('v7.1.0 smart mode enables surplus USDT gem auto-sell with dynamic upgrade 
     presetMode: 'smart',
     market: { autoSellGem: false, dynamicAuto: false }
   });
-  assert.equal(migrated.version, 41);
+  assert.equal(migrated.version, 42);
   assert.equal(migrated.market.autoSellGem, true);
   assert.equal(migrated.market.maxListings, 1);
   assert.equal(migrated.market.protectTradableGems, false);
+  assert.equal(migrated.world.bossMode, 'hunt');
+});
+
+test('v7.2.0 full-map world boss hunt engine: power-safe kill cap, chipped Lv.9/10 snipe & hourly quota pacing', () => {
+  // 1. 165K 战力安全击杀上限 ~528K HP：拒绝满血 Lv.10 (1588K) 与满血 Lv.9 (756K)，秒选 Lv.8 (360K)！
+  const bosses = [
+    { id: 10, lv: 10, hp: 1588560, max: 1588560 },
+    { id: 9, lv: 9, hp: 756457, max: 756457 },
+    { id: 8, lv: 8, hp: 360218, max: 360218 },
+    { id: 7, lv: 7, hp: 171532, max: 171532 },
+    { id: 6, lv: 6, hp: 81682, max: 81682 }
+  ];
+  const pick1 = P.selectWorldBossHuntTarget({ bosses, shelterLv: 39, power: 165000, minuteOfHour: 15 });
+  assert.equal(pick1?.boss?.id, 8, '165K power must safely snipe Lv.8 instead of suiciding into full-HP Lv.9/10');
+  assert.equal(pick1?.effectiveMinLv, 7);
+
+  // 2. 一旦 Lv.10 被人打成残血 (hp=300K <= 528K)，最高优先级秒抢收割 +20 钻！
+  const pickChipped10 = P.selectWorldBossHuntTarget({
+    bosses: [{ id: 10, lv: 10, hp: 300000, max: 1588560 }, ...bosses.slice(1)],
+    shelterLv: 39,
+    power: 165000,
+    minuteOfHour: 15
+  });
+  assert.equal(pickChipped10?.boss?.id, 10, 'Must immediately snipe chipped Lv.10 boss within killable HP');
+
+  // 3. 配额节拍：每小时前 40 分钟死守 Lv.7+ 不浪费 40次/h 配额在 Lv.5/6 上；40 分后自动放宽至 Lv.6 吃满配额
+  const lowOnly = [
+    { id: 6, lv: 6, hp: 81682, max: 81682 },
+    { id: 5, lv: 5, hp: 38896, max: 38896 }
+  ];
+  assert.equal(P.selectWorldBossHuntTarget({ bosses: lowOnly, shelterLv: 39, power: 165000, minuteOfHour: 10 }), null, 'First 40 min must hold quota for Lv.7+');
+  const pickLate = P.selectWorldBossHuntTarget({ bosses: lowOnly, shelterLv: 39, power: 165000, minuteOfHour: 45 });
+  assert.equal(pickLate?.boss?.id, 6, 'After min 40 should relax to Lv.6 to utilize hourly quota');
+
+  // 4. 方案 A 隔离验证：smart 默认启用 bossMode=hunt，goldfarm 保持 bossMode=off 稳产现金流
+  const smartCfg = A.applyPresetToConfig(JSON.parse(JSON.stringify(A.DEFAULT_CONFIG)), 'smart');
+  const gfCfg = A.applyPresetToConfig(JSON.parse(JSON.stringify(A.DEFAULT_CONFIG)), 'goldfarm');
+  assert.equal(smartCfg.world.bossMode, 'hunt');
+  assert.equal(gfCfg.world.bossMode, 'off');
 });

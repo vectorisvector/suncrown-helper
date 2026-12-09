@@ -19,7 +19,7 @@
   'use strict';
 
   const DEFAULT_CONFIG = {
-    version: 41,
+    version: 42,
     enabled: false,
     presetMode: 'goldfarm', // 双模式精简架构：'smart' (🚀 升级) | 'goldfarm' (💰 打金，含 Lv.0-17 护钻起号 -> Lv.18+ 自动变现)
     // 采集设置
@@ -78,9 +78,10 @@
     },
     // 白天大地图大怪、世界首领、绿洲、截商队与攻城
     world: {
-      bossMode: 'quest', // 'off' | 'quest' | 'always'
+      bossMode: 'quest', // 'off' | 'quest' | 'always' | 'hunt' (全图抢高阶大怪刷钻流)
       bossCampWorld: true,
       bossLevelOffset: 0,
+      bossHuntMinLv: 0, // 0=按老家等级自动(Lv.32+默认Lv.7+)；可手动指定 1~10
       alliancePolicy: 'join_or_create', // 'join_or_create' | 'join' | 'create' | 'off'
       autoWorldBoss: false, // 默认关闭：避免世界首领反复打断主线/清据点与刷钻（需要摸奖时可在设置中手动开启）
       autoGemOasis: true, // 自动派闲置矿工/兵占领空闲极品矿绿洲
@@ -226,11 +227,11 @@
     cfg.world.autoRobCaravan = true;
 
     if (mode === 'smart') {
-      // 🚀 升级模式：全力冲老家/兵营/武器/主线/高阶新图，不锁 Lv.18；默认开每日 3 次世界首领；
+      // 🚀 升级模式：全力冲老家/兵营/武器/主线/高阶新图，不锁 Lv.18；默认开启「全图抢高阶大怪刷钻流」(40只/h) + 每日世界首领；
       // 同时默认开启「溢余钻平滑变现」：动态留足未来 2 级老家+武器+招兵钻，超出部分 0% 平价卖 USDT 且单号最多挂 1 单防砸盘
       cfg.gather.hungerThreshold = Math.max(38, Number(cfg.gather.hungerThreshold) || 38);
       cfg.chapterSwitch.harvestCycle = false;
-      cfg.world.bossMode = 'quest';
+      cfg.world.bossMode = 'hunt';
       cfg.world.autoWorldBoss = true;
       if (cfg.market) {
         cfg.market.dynamicAuto = true;
@@ -597,6 +598,12 @@
       claimCooldowns: {},
       lastWorldPollAt: 0,
       lastBossFightAt: 0,
+      bossHourUntil: 0,
+      bossScanSectorIdx: Math.floor(Math.random() * 5),
+      lastBossScanAt: 0,
+      bossScanBusy: false,
+      worldBossCache: {},
+      bossHuntStats: preservedHotState?.bossHuntStats || { kills: 0, gems: 0, lastAt: 0 },
       failedBossUntil: {},
       worldOpenGuardSince: 0,
       lastCaravanAttemptAt: 0,
@@ -750,6 +757,83 @@
       }
     }
 
+    function ensureBossHooks(net, world) {
+      if (net && !net.__scBossApiHooked) {
+        net.__scBossApiHooked = true;
+        if (typeof net.bossStart === 'function') {
+          const origBossStart = net.bossStart.bind(net);
+          net.bossStart = async function (bossId) {
+            try {
+              const res = await origBossStart(bossId);
+              window.__SC_ON_BOSS_EVENT__?.({ type: 'start_ok', bossId, res });
+              return res;
+            } catch (err) {
+              window.__SC_ON_BOSS_EVENT__?.({ type: 'start_err', bossId, code: err?.message || 'err' });
+              throw err;
+            }
+          };
+        }
+        if (typeof net.bossEnd === 'function') {
+          const origBossEnd = net.bossEnd.bind(net);
+          net.bossEnd = async function (payload) {
+            const res = await origBossEnd(payload);
+            window.__SC_ON_BOSS_EVENT__?.({ type: 'end_ok', payload, res });
+            return res;
+          };
+        }
+      }
+      if (world && typeof world.onPush === 'function' && !world.__scBossPushHooked) {
+        world.__scBossPushHooked = true;
+        const origOnPush = world.onPush.bind(world);
+        world.onPush = function (ev) {
+          const ret = origOnPush(ev);
+          try {
+            if (ev && ev.type === 'boss' && ev.boss) {
+              window.__SC_ON_BOSS_EVENT__?.({ type: 'push_boss', boss: ev.boss });
+            }
+          } catch {}
+          return ret;
+        };
+      }
+    }
+
+    window.__SC_ON_BOSS_EVENT__ = (ev) => {
+      if (!ev) return;
+      const now = Date.now();
+      const cache = runtime.worldBossCache || (runtime.worldBossCache = {});
+      if (ev.type === 'push_boss' && ev.boss && ev.boss.id != null) {
+        if (Number(ev.boss.hp) > 0) cache[ev.boss.id] = { ...ev.boss, _seenAt: now };
+        else delete cache[ev.boss.id];
+      } else if (ev.type === 'start_err') {
+        const code = String(ev.code || '');
+        if (code === 'boss_hour') {
+          runtime.bossHourUntil = now + 180000;
+          addLog('🏆 本小时 40 场大怪已打满 · 自动切回挖矿发育，3分钟后复检');
+        } else if (code === 'rate' || code === 'busy') {
+          setBackoff(12000, `boss_${code}`);
+        } else if (ev.bossId != null) {
+          runtime.failedBossUntil[ev.bossId] = now + 25000;
+          delete cache[ev.bossId];
+        }
+      } else if (ev.type === 'end_ok' && ev.res) {
+        const r = ev.res;
+        const got = r.got || {};
+        const gemGot = Math.max(0, Math.floor(Number(got.gem) || 0));
+        const goldGot = Math.max(0, Math.floor(Number(got.gold) || 0));
+        if (r.killed || Number(r.hp) <= 0) {
+          if (runtime.lastHuntBossId != null) delete cache[runtime.lastHuntBossId];
+        }
+        if (gemGot > 0 || r.killed) {
+          runtime.bossHuntStats = runtime.bossHuntStats || { kills: 0, gems: 0, lastAt: 0 };
+          if (r.killed) runtime.bossHuntStats.kills++;
+          runtime.bossHuntStats.gems += gemGot;
+          runtime.bossHuntStats.lastAt = now;
+          const relTxt = got.relic ? ` +圣物(${got.relic})` : '';
+          addLog(`🐉 ${r.killed ? '斩杀' : '重创'} Lv.${runtime.lastHuntBossLv || '?'} 大怪：+${gemGot} 钻 +${goldGot} 金${relTxt}`);
+        }
+      }
+    };
+
     window.__SC_ON_GAME_LOAD__ = () => {
       runtime.lastEconAt = Date.now();
       runtime.lastClaimAt = Date.now();
@@ -759,6 +843,7 @@
     window.__SC_HOOK_NET_DIAG__ = hookNetDiagnostics;
     if (refs.game) hookGameLoad(refs.game);
     if (refs.net) hookNetDiagnostics(refs.net);
+    if (refs.net || refs.world) ensureBossHooks(refs.net, refs.world);
 
     if (!window.__SC_GLOBAL_HOOKS_INSTALLED__) {
       window.__SC_GLOBAL_HOOKS_INSTALLED__ = true;
@@ -1628,7 +1713,97 @@
         (wCfg.bossMode === 'always' ||
           (allowQuestBoss && (isMainBossQuest || Boolean(questDir?.wantBoss)) && (g.power || 0) >= 240));
 
-      if (wantBoss && g.phase === 'day' && !g.arena && !g.down && g.leftVillage) {
+      if (wCfg.bossMode === 'hunt') {
+        ensureBossHooks(refs.net, world);
+        if (g.phase === 'day' && g.left >= 18 && !g.arena && !g.down && g.leftVillage && now >= (runtime.bossHourUntil || 0)) {
+          // 1) 后台轮询扫描全图 5 大区块（每 3.2s 扫 1 个区块，绝不打开 world.open 冻结主世界挖矿！）
+          const SECTORS = [
+            [30, 30],
+            [90, 30],
+            [30, 90],
+            [90, 90],
+            [60, 60]
+          ];
+          const net = refs.net || world.net;
+          if (net && typeof net.worldArea === 'function' && !runtime.bossScanBusy && now - (runtime.lastBossScanAt || 0) >= 3200) {
+            runtime.bossScanBusy = true;
+            runtime.lastBossScanAt = now;
+            const [sx, sy] = SECTORS[runtime.bossScanSectorIdx % SECTORS.length];
+            runtime.bossScanSectorIdx = (runtime.bossScanSectorIdx + 1) % SECTORS.length;
+            net
+              .worldArea(sx, sy, 35)
+              .then((areaData) => {
+                const cache = runtime.worldBossCache || (runtime.worldBossCache = {});
+                const ts = Date.now();
+                const seenIds = new Set();
+                for (const b of areaData?.bosses || []) {
+                  if (!b || b.id == null) continue;
+                  seenIds.add(b.id);
+                  if (Number(b.hp) > 0) cache[b.id] = { ...b, _seenAt: ts };
+                  else delete cache[b.id];
+                }
+                // 清理该区块内已消失的大怪及超过 45s 的陈旧缓存
+                const a = areaData?.area;
+                for (const [k, v] of Object.entries(cache)) {
+                  if (!v || ts - (v._seenAt || 0) > 45000) {
+                    delete cache[k];
+                  } else if (a && v.x >= a.x0 && v.x <= a.x1 && v.y >= a.y0 && v.y <= a.y1 && !seenIds.has(v.id)) {
+                    delete cache[k];
+                  }
+                }
+              })
+              .catch(() => {})
+              .finally(() => {
+                runtime.bossScanBusy = false;
+              });
+          }
+
+          // 2) 合并全图缓存 + world.data.bosses，挑选战力安全可秒杀的最高级大怪直接发起挑战（免打开大地图！）
+          const squadOk = (g.squad?.length || 0) >= Math.max(4, Math.floor((g.cap || 0) * 0.65));
+          const huntReady = combatAlliesCount >= Math.min(6, Math.max(2, (g.cap || 0) - (g.workers || 0))) && heroHpOk && squadOk;
+          if (huntReady && now - (runtime.lastBossFightAt || 0) >= 4500) {
+            const cache = runtime.worldBossCache || (runtime.worldBossCache = {});
+            for (const b of world.data?.bosses || []) {
+              if (b && b.id != null && Number(b.hp) > 0) cache[b.id] = { ...b, _seenAt: now };
+            }
+            const poolBosses = Object.values(cache).filter((b) => b && Number(b.hp) > 0 && now - (b._seenAt || 0) <= 45000);
+            const livePower = Number(g.summary?.()?.power) || Number(g.power) || 0;
+            const pick = P.selectWorldBossHuntTarget({
+              bosses: poolBosses,
+              shelterLv: g.shelter?.lv || 1,
+              power: livePower,
+              minLv: Number(wCfg.bossHuntMinLv) > 0 ? Number(wCfg.bossHuntMinLv) : null,
+              minuteOfHour: new Date(now).getMinutes(),
+              failedIds: runtime.failedBossUntil,
+              nowMs: now
+            });
+            if (pick?.boss && typeof world.onBossFight === 'function') {
+              const boss = pick.boss;
+              runtime.lastBossFightAt = now;
+              runtime.lastHuntBossLv = boss.lv;
+              runtime.lastHuntBossId = boss.id;
+              const hpPct = boss.max > 0 ? Math.round((boss.hp / boss.max) * 100) : 100;
+              addLog(`🐉 全图抢怪：挑战 Lv.${boss.lv} 大怪 #${boss.id} (血量 ${hpPct}% · 门槛Lv.${pick.effectiveMinLv}+)`);
+              Promise.resolve(world.onBossFight({ id: boss.id, lv: boss.lv, hp: boss.hp, max: boss.max })).finally(() => {
+                setTimeout(() => {
+                  try {
+                    const gNow = refs.game;
+                    if (gNow && !gNow.arena) {
+                      runtime.failedBossUntil[boss.id] = Date.now() + 25000;
+                      delete runtime.worldBossCache[boss.id];
+                    }
+                  } catch {}
+                }, 2600);
+              });
+              return true;
+            }
+          }
+        }
+        // hunt 模式绝不滞留大地图
+        if (world.isOpen && !g.arena && !runtime.botEscapeWorldOpen) {
+          world.close?.();
+        }
+      } else if (wantBoss && g.phase === 'day' && !g.arena && !g.down && g.leftVillage) {
         if (wCfg.bossCampWorld && !world.isOpen && now >= runtime.bossCampManualPauseUntil && now - runtime.lastBossFightAt > 25000) {
           runtime.botBossCampingOpen = true;
           runtime.botBossCampOpenedAt = now;
@@ -4151,6 +4326,7 @@
               <option value="off" ${c.world.bossMode === 'off' ? 'selected' : ''}>关闭</option>
               <option value="quest" ${c.world.bossMode === 'quest' ? 'selected' : ''}>仅卡主线时</option>
               <option value="always" ${c.world.bossMode === 'always' ? 'selected' : ''}>常驻挑战</option>
+              <option value="hunt" ${c.world.bossMode === 'hunt' ? 'selected' : ''}>全图抢高阶大怪 (刷钻流)</option>
             </select>
           </label>
           <details class="sub-fold">
@@ -4811,7 +4987,7 @@
             ? '💰 打金模式 · 起号冲刺 Lv.18'
             : '💰 打金模式 · 全速刷钻卖 USDT';
           const desc = !isGf
-            ? '持续升级老家/兵营/武器与推进主线开新图，动态留足升级钻后溢余自动平价卖 USDT（每次限 1 单防砸盘）'
+            ? '全图抢高阶大怪(40只/h) + 剩时间挖矿冲级 + 动态留足升级钻后溢余平价卖 USDT'
             : isPrep
             ? '未满 Lv.18 前全程保护可交易钻速冲，达标后自动锁级刷钻并挂单卖 USDT'
             : '已锁 Lv.18 与远程武器，双图秒切刷钻 + 0% 平价防互卷自动变现 USDT';
@@ -4980,6 +5156,7 @@
         lastHarvestCycleAt: runtime.lastHarvestCycleAt,
         outpostFailLog: { ...runtime.outpostFailLog },
         profitStats: { ...runtime.profitStats },
+        bossHuntStats: { ...(runtime.bossHuntStats || { kills: 0, gems: 0, lastAt: 0 }) },
         hireBlockedUntil: runtime.hireBlockedUntil || 0,
         hireBlockedSquadLen: runtime.hireBlockedSquadLen ?? null
       };

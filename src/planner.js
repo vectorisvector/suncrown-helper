@@ -2587,6 +2587,63 @@
   }
 
   /**
+   * 全图抢大怪刷钻流目标选择器 (v7.2.0)：
+   *  - 结合本号真实战力估算安全可击杀血线 (estKillableHp = max(25000, power * 3.2))，绝不拿 16W 战力硬刚满血 158W Lv.10 浪费 30s 与战损；
+   *  - 一旦高阶 Lv.9/10 被别人打成残血且 hp <= estKillableHp，最高优先级秒抢收割 18~20 可交易钻！
+   *  - 智能配额节拍：每小时前 40 分钟死守高阶 (Lv.>=minLv，Lv.32+ 默认 Lv.7+) 不浪费 40次/h 配额；后 20 分钟按需温和放宽至 Lv.6 / Lv.5 吃满每小时配额。
+   */
+  function selectWorldBossHuntTarget({
+    bosses = [],
+    shelterLv = 1,
+    power = 0,
+    minLv = null,
+    minuteOfHour = 0,
+    failedIds = null,
+    nowMs = Date.now()
+  } = {}) {
+    const lv = Math.max(1, Math.floor(Number(shelterLv) || 1));
+    const pwr = Math.max(0, Number(power) || 0);
+    // 实测校准：165K 战力约 20K DPS，25s 安全击杀上限 ~528K HP（无伤秒 Lv.5~8 + 秒收割残血 Lv.9~10）
+    const estKillableHp = Math.max(25000, pwr * 3.2);
+    const baseMinLv =
+      minLv != null && Number.isFinite(Number(minLv))
+        ? Math.max(1, Math.min(10, Math.floor(Number(minLv))))
+        : lv >= 32
+        ? 7
+        : lv >= 24
+        ? 6
+        : lv >= 18
+        ? 5
+        : 1;
+    const min = Math.max(0, Math.min(59, Math.floor(Number(minuteOfHour) || 0)));
+    // 配额节奏：0~39 分严选 baseMinLv (如 Lv.7+)；40~54 分允许补打 baseMinLv-1 (如 Lv.6)；55~59 分允许补打 baseMinLv-2 (如 Lv.5)
+    const effectiveMinLv = min >= 55 ? Math.max(1, baseMinLv - 2) : min >= 40 ? Math.max(1, baseMinLv - 1) : baseMinLv;
+
+    const alive = (bosses || []).filter((b) => {
+      if (!b || b.id == null) return false;
+      const hp = Number(b.hp);
+      if (!Number.isFinite(hp) || hp <= 0) return false;
+      if (failedIds && failedIds[b.id] > nowMs) return false;
+      const bLv = Math.max(1, Number(b.lv) || 1);
+      if (bLv < effectiveMinLv) return false;
+      if (hp > estKillableHp) return false;
+      return true;
+    });
+    if (!alive.length) return null;
+
+    alive.sort((a, b) => {
+      const lvDiff = (Number(b.lv) || 1) - (Number(a.lv) || 1);
+      if (lvDiff !== 0) return lvDiff; // 优先最高级大怪（单只 14~20 可交易钻）
+      return (Number(a.hp) || 0) - (Number(b.hp) || 0); // 同级优先残血秒收割
+    });
+    return {
+      boss: alive[0],
+      effectiveMinLv,
+      estKillableHp
+    };
+  }
+
+  /**
    * 选取最匹配「老家推荐等级 + 偏移量」的大地图大怪（quest 模式下绝不越级硬刚超出推荐 +1 级的高血 Boss）
    */
   function selectWorldBoss(bosses = [], shelterLv = 1, offset = 0, { maxOverRecommended = null } = {}) {
@@ -3646,6 +3703,7 @@
     resolveQuestDirective,
     computeArenaKiteVector,
     selectWorldBoss,
+    selectWorldBossHuntTarget,
     selectLowPowerCity,
     selectFarthestCaravanPost,
     evaluateCaravanDispatch,

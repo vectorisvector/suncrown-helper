@@ -610,51 +610,81 @@
   }
   .ld-bg.open { display: flex; }
   .ld-panel {
-    width: min(980px, 96vw); max-height: 94vh;
+    width: min(1280px, 97vw); max-height: 95vh;
     background: #171009; border: 1px solid var(--gold-line-strong);
     border-radius: 14px; box-shadow: 0 24px 64px rgba(0,0,0,0.65);
     display: flex; flex-direction: column; overflow: hidden;
   }
   .ld-head {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 12px 16px; border-bottom: 1px solid rgba(230,186,99,0.2);
+    padding: 10px 16px; border-bottom: 1px solid rgba(230,186,99,0.2);
     background: rgba(230,186,99,0.06); flex-wrap: wrap;
   }
   .ld-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14.5px; color: var(--gold-bright); }
   .ld-tools { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
   .ld-chips {
-    display: flex; flex-wrap: wrap; gap: 4px; padding: 9px 16px;
+    display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 16px;
     border-bottom: 1px solid rgba(255,255,255,0.07); background: rgba(0,0,0,0.22);
-    max-height: 92px; overflow-y: auto;
+    max-height: 76px; overflow-y: auto;
   }
   .ld-chip {
-    min-width: 34px; height: 24px; padding: 0 6px; border-radius: 6px;
+    min-width: 34px; height: 22px; padding: 0 6px; border-radius: 5px;
     font-size: 11px; font-weight: 600; cursor: pointer;
     border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04);
     color: var(--ink-3); display: inline-flex; align-items: center; justify-content: center;
   }
   .ld-chip.ok { background: var(--jade-soft); border-color: var(--jade-border); color: var(--jade); }
   .ld-chip.cur { background: var(--gold-soft); border-color: var(--gold-bright); color: var(--gold-bright); box-shadow: 0 0 0 1px var(--gold-bright); }
-  .ld-stage {
-    position: relative; flex: 1; min-height: 460px; max-height: 70vh;
-    background: #0c0805; display: flex; align-items: center; justify-content: center;
-    overflow: hidden; padding: 10px;
+  .ld-grid {
+    flex: 1; padding: 10px 12px; background: #0c0805;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+    overflow-y: auto; align-content: start;
   }
-  .ld-img-wrap { position: relative; display: inline-block; max-width: 100%; max-height: 68vh; line-height: 0; }
+  .ld-grid.single { grid-template-columns: 1fr; }
+  @media (max-width: 820px) { .ld-grid { grid-template-columns: 1fr; } }
+  .ld-slot {
+    background: #140e08; border: 1px solid rgba(230,186,99,0.22);
+    border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;
+  }
+  .ld-slot.is-ok { border-color: var(--jade-border); }
+  .ld-slot-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 10px; background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px;
+  }
+  .ld-slot-id { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .ld-slot-ops { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .ld-slot-ops button { padding: 2px 7px; font-size: 11px; border-radius: 5px; }
+  .ld-slot-body {
+    position: relative; min-height: 295px; background: #0a0704;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .ld-grid.single .ld-slot-body { min-height: 520px; }
+  .ld-img-wrap { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
   .ld-img {
-    display: block; max-width: 100%; max-height: 68vh; width: auto; height: auto;
-    border-radius: 8px; border: 1px solid rgba(230,186,99,0.28);
+    display: block; max-width: 100%; max-height: 36vh; width: auto; height: auto;
     cursor: crosshair; user-select: none; -webkit-user-drag: none;
+  }
+  .ld-grid.single .ld-img { max-height: 66vh; }
+  .ld-slot-msg {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(12,8,4,0.82); color: var(--gold-bright); font-size: 12.5px;
+    padding: 12px; text-align: center; pointer-events: none;
+  }
+  .ld-slot-err {
+    position: absolute; left: 8px; right: 8px; bottom: 6px;
+    padding: 4px 8px; border-radius: 6px; font-size: 11px;
+    background: rgba(180,35,24,0.88); color: #fff; pointer-events: none;
   }
   .ld-ripple {
     position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px;
-    border-radius: 50%; border: 2px solid var(--gold-bright); background: rgba(230,186,99,0.25);
+    border-radius: 50%; border: 2px solid var(--gold-bright); background: rgba(230,186,99,0.28);
     pointer-events: none; animation: ldPop 0.45s ease-out forwards;
   }
   @keyframes ldPop { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
   .ld-foot {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 9px 16px; border-top: 1px solid rgba(255,255,255,0.08);
+    padding: 8px 16px; border-top: 1px solid rgba(255,255,255,0.08);
     font-size: 12px; color: var(--ink-2); background: rgba(0,0,0,0.28); flex-wrap: wrap;
   }
 
@@ -1892,14 +1922,19 @@ function openMainGuide() {
 }
 function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
 
-/* ── Interactive Remote Login Desk (人工登录台) ── */
+/* ── Interactive 4-Slot Remote Login Wall (4 格并排零等待人工登录墙) ── */
 let ldOpen = false;
-let ldWin = null;
-let ldTimer = null;
-let ldBusy = false;
-let ldActivating = false;
-let ldVp = { w: 960, h: 760 };
-let ldLastBlobUrl = null;
+let ldGridCount = 4; // 4 = 2x2 并排点选墙, 1 = 单格放大
+let ldPollTimer = null;
+const ldSlots = [0, 1, 2, 3].map((i) => ({
+  idx: i,
+  win: null,
+  busy: false,
+  opening: false,
+  activating: false,
+  vp: { w: 960, h: 760 },
+  blobUrl: null,
+}));
 
 function ensureLoginDeskDom() {
   if (document.getElementById('ldBg')) return;
@@ -1910,40 +1945,93 @@ function ensureLoginDeskDom() {
     <div class="ld-panel" onclick="event.stopPropagation()">
       <div class="ld-head">
         <div class="ld-title">
-          <span>🔑 人工登录台</span>
-          <span class="idx-chip num" id="ldCurTag">#1</span>
-          <span id="ldCurName" style="color:var(--ink-1);font-weight:600;"></span>
-          <span id="ldStateTag" class="seal seal-prep">准备中</span>
+          <span>🔑 人工登录墙</span>
+          <span class="num" id="ldProgress" style="font-size:12.5px;color:var(--jade);font-weight:700;">已在线 0 / 40</span>
         </div>
         <div class="ld-tools">
           <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2);cursor:pointer;">
-            <input type="checkbox" id="ldAutoNext" checked> 登录后自动切下个
+            <input type="checkbox" id="ldAutoNext" checked> 登录后自动补下个
           </label>
-          <button class="btn-sm" onclick="ldPrefill()">✍️ 重填账密</button>
-          <button class="btn-sm" onclick="ldSelectWin(ldWin, true)">🔄 重载本号</button>
-          <button class="btn-sm btn-jade" onclick="ldNextPending()">⏭ 下一个</button>
+          <button class="btn-sm" id="ldModeBtn" onclick="ldToggleMode()">单格放大</button>
+          <button class="btn-sm btn-jade" onclick="ldFillAllSlots()">⚡ 补满空位</button>
           <button class="btn-sm btn-cinnabar" onclick="closeLoginDesk()">✕ 关闭</button>
         </div>
       </div>
       <div class="ld-chips num" id="ldChips"></div>
-      <div class="ld-stage">
-        <div class="ld-img-wrap" id="ldImgWrap">
-          <img id="ldImg" class="ld-img" alt="远程登录画面" />
-        </div>
-        <div id="ldLoadingMsg" style="position:absolute;padding:10px 16px;border-radius:9px;background:rgba(15,10,5,0.88);border:1px solid var(--gold-line-strong);color:var(--gold-bright);font-size:13px;">正在打开账号并预填邮箱密码…</div>
-      </div>
+      <div class="ld-grid" id="ldGrid"></div>
       <div class="ld-foot">
-        <span id="ldTip">直接点击上方画面中的「人机验证框」与「登录」按钮即可；登录进游戏后将自动开启大怪流并切至 0fps 省电。</span>
-        <span class="num" id="ldProgress" style="color:var(--jade);font-weight:600;"></span>
+        <span>同时并排展示 4 个已预填好账密的登录窗：直接挨个点「人机验证框」与「Log in」，通过后自动切 0fps 大怪流并零等待顶上下一个号！</span>
+        <span style="color:var(--ink-3);">点上方任意 #编号 可指定替换到空位或第 1 格</span>
       </div>
     </div>
   `;
   document.body.appendChild(el);
-  document.getElementById('ldImg').addEventListener('click', onLdImgClick);
+  renderLdGridShell();
+}
+
+function renderLdGridShell() {
+  const grid = document.getElementById('ldGrid');
+  if (!grid) return;
+  grid.className = ldGridCount === 1 ? 'ld-grid single' : 'ld-grid';
+  const btn = document.getElementById('ldModeBtn');
+  if (btn) btn.textContent = ldGridCount === 1 ? '4 格并排' : '单格放大';
+  const visSlots = ldSlots.slice(0, ldGridCount);
+  grid.innerHTML = visSlots.map((s) => `
+    <div class="ld-slot" id="ldSlot-${s.idx}">
+      <div class="ld-slot-hd">
+        <div class="ld-slot-id">
+          <span class="idx-chip num" id="ldTag-${s.idx}" style="height:20px;min-width:30px;font-size:11px;">—</span>
+          <span id="ldName-${s.idx}" style="color:var(--ink-1);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">空闲</span>
+          <span id="ldSt-${s.idx}" class="seal seal-off" style="font-size:10px;padding:1px 6px;">待命</span>
+        </div>
+        <div class="ld-slot-ops">
+          <button class="btn-ghost" title="重填账密" onclick="ldPrefillSlot(${s.idx})">✍️</button>
+          <button class="btn-ghost" title="重载本号" onclick="ldReloadSlot(${s.idx})">🔄</button>
+          <button class="btn-ghost" title="跳过换下一个" onclick="ldSwapNextSlot(${s.idx})">⏭</button>
+        </div>
+      </div>
+      <div class="ld-slot-body">
+        <div class="ld-img-wrap" id="ldWrap-${s.idx}">
+          <img id="ldImg-${s.idx}" class="ld-img" alt="远程登录画面" />
+        </div>
+        <div class="ld-slot-msg" id="ldMsg-${s.idx}">等待分配账号…</div>
+        <div class="ld-slot-err" id="ldErr-${s.idx}" style="display:none;"></div>
+      </div>
+    </div>
+  `).join('');
+
+  visSlots.forEach((s) => {
+    const img = document.getElementById(`ldImg-${s.idx}`);
+    if (img) img.addEventListener('click', (e) => onLdSlotClick(s.idx, e));
+  });
+}
+
+function ldToggleMode() {
+  ldGridCount = ldGridCount === 4 ? 1 : 4;
+  renderLdGridShell();
+  for (let i = 0; i < ldGridCount; i++) {
+    const s = ldSlots[i];
+    if (s.win) {
+      updateLdSlotHeader(s);
+      ldRefreshSlotFrame(s);
+    }
+  }
+  if (ldGridCount === 4) ldFillAllSlots();
+  renderLdChips();
 }
 
 function getPoolAccounts() {
   return (lastData?.accounts || []).filter((a) => a.window >= 1 && a.window <= 60).sort((a, b) => a.window - b.window);
+}
+
+function getActiveSlotWins() {
+  return new Set(ldSlots.slice(0, ldGridCount).map((s) => s.win).filter((w) => w != null));
+}
+
+function pickNextPendingWin(excludeSet = new Set()) {
+  const accs = getPoolAccounts();
+  const cand = accs.find((a) => !(a.running && a.pageState === 'playing') && !excludeSet.has(a.window));
+  return cand ? cand.window : null;
 }
 
 function renderLdChips() {
@@ -1953,102 +2041,162 @@ function renderLdChips() {
   const doneCnt = accs.filter((a) => a.running && a.pageState === 'playing').length;
   const prog = document.getElementById('ldProgress');
   if (prog) prog.textContent = `已在线 ${doneCnt} / ${accs.length}`;
+  const activeSet = getActiveSlotWins();
   host.innerHTML = accs.map((a) => {
     const ok = a.running && a.pageState === 'playing';
-    const cls = ['ld-chip', ok ? 'ok' : '', a.window === ldWin ? 'cur' : ''].filter(Boolean).join(' ');
-    return `<button class="${cls}" title="#${a.window} ${esc(a.nickname)} (${a.pageState || 'off'})" onclick="ldSelectWin(${a.window}, false)">#${a.window}</button>`;
+    const cls = ['ld-chip', ok ? 'ok' : '', activeSet.has(a.window) ? 'cur' : ''].filter(Boolean).join(' ');
+    return `<button class="${cls}" title="#${a.window} ${esc(a.nickname)} (${a.pageState || 'off'})" onclick="ldAssignSpecific(${a.window})">#${a.window}</button>`;
   }).join('');
+}
+
+function updateLdSlotHeader(s) {
+  const acc = getPoolAccounts().find((a) => a.window === s.win);
+  const tag = document.getElementById(`ldTag-${s.idx}`);
+  const name = document.getElementById(`ldName-${s.idx}`);
+  if (tag) tag.textContent = s.win ? `#${s.win}` : '—';
+  if (name) name.textContent = acc?.nickname || (s.win ? `账号 #${s.win}` : '全部完成');
 }
 
 function openLoginDesk(startWin = null) {
   ensureLoginDeskDom();
   ldOpen = true;
   document.getElementById('ldBg').classList.add('open');
+  renderLdGridShell();
   renderLdChips();
-  const accs = getPoolAccounts();
-  const target = startWin != null
-    ? startWin
-    : (accs.find((a) => !(a.running && a.pageState === 'playing'))?.window || accs[0]?.window || 1);
-  ldSelectWin(target, false);
+  if (startWin != null) {
+    ldOpenInSlot(0, startWin, false);
+  }
+  ldFillAllSlots();
+  clearInterval(ldPollTimer);
+  ldPollTimer = setInterval(() => {
+    if (!ldOpen) return;
+    for (let i = 0; i < ldGridCount; i++) {
+      const s = ldSlots[i];
+      if (s.win && !s.opening) ldRefreshSlotFrame(s);
+    }
+  }, 1050);
 }
 
 function closeLoginDesk() {
   ldOpen = false;
-  clearInterval(ldTimer);
-  ldTimer = null;
+  clearInterval(ldPollTimer);
+  ldPollTimer = null;
   document.getElementById('ldBg')?.classList.remove('open');
   fetchStatus(true);
 }
 
-async function ldSelectWin(win, forceReload = false) {
-  if (!win) return;
-  ldWin = Number(win);
-  ldActivating = false;
-  clearInterval(ldTimer);
-  ldTimer = null;
-  const acc = getPoolAccounts().find((a) => a.window === ldWin);
-  document.getElementById('ldCurTag').textContent = `#${ldWin}`;
-  document.getElementById('ldCurName').textContent = acc?.nickname || '';
-  const stEl = document.getElementById('ldStateTag');
-  stEl.className = 'seal seal-prep';
-  stEl.textContent = '加载中…';
-  const loadMsg = document.getElementById('ldLoadingMsg');
-  loadMsg.style.display = 'block';
-  loadMsg.textContent = `正在打开 #${ldWin} (${acc?.nickname || ''}) 并预填邮箱密码…`;
+function ldFillAllSlots() {
+  const used = getActiveSlotWins();
+  let delay = 0;
+  for (let i = 0; i < ldGridCount; i++) {
+    const s = ldSlots[i];
+    const acc = s.win ? getPoolAccounts().find((a) => a.window === s.win) : null;
+    const alreadyDone = acc && acc.running && acc.pageState === 'playing';
+    if (!s.win || alreadyDone) {
+      const nextW = pickNextPendingWin(used);
+      if (nextW != null) {
+        used.add(nextW);
+        const d = delay;
+        delay += 380;
+        setTimeout(() => { if (ldOpen) ldOpenInSlot(i, nextW, false); }, d);
+      } else {
+        s.win = null;
+        updateLdSlotHeader(s);
+        const msg = document.getElementById(`ldMsg-${i}`);
+        if (msg) { msg.style.display = 'flex'; msg.textContent = '🎉 无更多待登录账号'; }
+      }
+    }
+  }
   renderLdChips();
+}
+
+function ldAssignSpecific(win) {
+  const existing = ldSlots.slice(0, ldGridCount).find((s) => s.win === win);
+  if (existing) {
+    ldOpenInSlot(existing.idx, win, false);
+    return;
+  }
+  const empty = ldSlots.slice(0, ldGridCount).find((s) => !s.win);
+  ldOpenInSlot(empty ? empty.idx : 0, win, false);
+}
+
+async function ldOpenInSlot(slotIdx, win, forceReload = false) {
+  const s = ldSlots[slotIdx];
+  if (!s || !win) return;
+  s.win = Number(win);
+  s.opening = true;
+  s.activating = false;
+  updateLdSlotHeader(s);
+  renderLdChips();
+
+  const slotEl = document.getElementById(`ldSlot-${slotIdx}`);
+  if (slotEl) slotEl.classList.remove('is-ok');
+  const stEl = document.getElementById(`ldSt-${slotIdx}`);
+  if (stEl) { stEl.className = 'seal seal-prep'; stEl.textContent = '加载中'; }
+  const msgEl = document.getElementById(`ldMsg-${slotIdx}`);
+  if (msgEl) { msgEl.style.display = 'flex'; msgEl.textContent = `正在打开 #${win} 并自动填好邮箱密码…`; }
+  const errEl = document.getElementById(`ldErr-${slotIdx}`);
+  if (errEl) errEl.style.display = 'none';
 
   try {
     const res = await fetch('/api/login-desk/open', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ window: ldWin, forceReload }),
+      body: JSON.stringify({ window: s.win, forceReload }),
     });
     const out = await res.json();
+    if (!ldOpen || s.win !== Number(win)) return;
     if (!out.ok) {
-      loadMsg.textContent = `打开失败: ${out.error || '未知错误'}`;
+      if (msgEl) msgEl.textContent = `打开失败: ${out.error || '未知错误'}`;
       return;
     }
-    loadMsg.style.display = 'none';
-    await ldRefreshFrame();
-    if (ldOpen && ldWin === Number(win)) {
-      ldTimer = setInterval(ldRefreshFrame, 950);
-    }
+    if (msgEl) msgEl.style.display = 'none';
+    s.opening = false;
+    await ldRefreshSlotFrame(s);
   } catch (e) {
-    loadMsg.textContent = `打开失败: ${e.message}`;
+    if (msgEl) msgEl.textContent = `打开失败: ${e.message}`;
+  } finally {
+    s.opening = false;
   }
 }
 
-async function ldPrefill() {
-  if (!ldWin) return;
+async function ldPrefillSlot(slotIdx) {
+  const s = ldSlots[slotIdx];
+  if (!s?.win) return;
   try {
     await fetch('/api/login-desk/prefill', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ window: ldWin }),
+      body: JSON.stringify({ window: s.win }),
     });
-    toast(`已重填 #${ldWin} 邮箱与密码`);
-    setTimeout(ldRefreshFrame, 300);
+    toast(`已重填 #${s.win} 邮箱密码`);
+    setTimeout(() => ldRefreshSlotFrame(s), 280);
   } catch (e) {
     toast('预填失败: ' + e.message);
   }
 }
 
-function ldNextPending() {
-  const accs = getPoolAccounts();
-  const after = accs.find((a) => a.window > (ldWin || 0) && !(a.running && a.pageState === 'playing'));
-  const any = after || accs.find((a) => a.window !== ldWin && !(a.running && a.pageState === 'playing'));
-  if (!any) {
-    toast('🎉 全部 40 个池内小号都已登录在线！', 5000);
-    renderLdChips();
-    return;
-  }
-  ldSelectWin(any.window, false);
+function ldReloadSlot(slotIdx) {
+  const s = ldSlots[slotIdx];
+  if (s?.win) ldOpenInSlot(slotIdx, s.win, true);
 }
 
-async function ldRefreshFrame() {
-  if (!ldOpen || !ldWin || ldBusy) return;
-  ldBusy = true;
-  const targetWin = ldWin;
+function ldSwapNextSlot(slotIdx) {
+  const s = ldSlots[slotIdx];
+  const used = getActiveSlotWins();
+  if (s?.win) used.add(s.win);
+  const nextW = pickNextPendingWin(used);
+  if (!nextW) {
+    toast('没有更多待登录账号了');
+    return;
+  }
+  ldOpenInSlot(slotIdx, nextW, false);
+}
+
+async function ldRefreshSlotFrame(s) {
+  if (!ldOpen || !s?.win || s.busy || s.opening) return;
+  s.busy = true;
+  const targetWin = s.win;
   try {
     const res = await fetch(`/api/login-desk/frame/${targetWin}?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) return;
@@ -2056,22 +2204,27 @@ async function ldRefreshFrame() {
     const vh = Number(res.headers.get('X-Viewport-H')) || 760;
     const state = res.headers.get('X-Page-State') || 'loading';
     const errText = decodeURIComponent(res.headers.get('X-Err-Text') || '');
-    ldVp = { w: vw, h: vh };
+    s.vp = { w: vw, h: vh };
     const blob = await res.blob();
-    if (!ldOpen || ldWin !== targetWin) return;
+    if (!ldOpen || s.win !== targetWin) return;
     const url = URL.createObjectURL(blob);
-    const img = document.getElementById('ldImg');
-    img.src = url;
-    if (ldLastBlobUrl) URL.revokeObjectURL(ldLastBlobUrl);
-    ldLastBlobUrl = url;
+    const img = document.getElementById(`ldImg-${s.idx}`);
+    if (img) img.src = url;
+    if (s.blobUrl) URL.revokeObjectURL(s.blobUrl);
+    s.blobUrl = url;
 
-    const stEl = document.getElementById('ldStateTag');
-    const tipEl = document.getElementById('ldTip');
+    const stEl = document.getElementById(`ldSt-${s.idx}`);
+    const errEl = document.getElementById(`ldErr-${s.idx}`);
+    const slotEl = document.getElementById(`ldSlot-${s.idx}`);
+    if (errEl) {
+      if (errText && state !== 'playing') { errEl.textContent = errText; errEl.style.display = 'block'; }
+      else errEl.style.display = 'none';
+    }
     if (state === 'playing') {
-      stEl.className = 'seal seal-live';
-      stEl.textContent = '✅ 已进游戏';
-      if (!ldActivating) {
-        ldActivating = true;
+      if (stEl) { stEl.className = 'seal seal-live'; stEl.textContent = '✅ 已进游戏'; }
+      if (slotEl) slotEl.classList.add('is-ok');
+      if (!s.activating) {
+        s.activating = true;
         await fetch('/api/login-desk/activate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -2079,51 +2232,61 @@ async function ldRefreshFrame() {
         }).catch(() => {});
         await fetchStatus(true);
         renderLdChips();
-        toast(`✅ #${targetWin} 登录成功，已自动切 smart 大怪流 + 0fps 省电！`, 3500);
+        toast(`✅ #${targetWin} 登录成功，已自动切 smart + 0fps 省电！`, 2600);
         if (document.getElementById('ldAutoNext')?.checked) {
-          setTimeout(() => { if (ldOpen && ldWin === targetWin) ldNextPending(); }, 900);
+          setTimeout(() => {
+            if (!ldOpen || s.win !== targetWin) return;
+            const nextW = pickNextPendingWin(getActiveSlotWins());
+            if (nextW != null) ldOpenInSlot(s.idx, nextW, false);
+            else {
+              s.win = null;
+              updateLdSlotHeader(s);
+              const msgEl = document.getElementById(`ldMsg-${s.idx}`);
+              if (msgEl) { msgEl.style.display = 'flex'; msgEl.textContent = '🎉 已全部登录完成！'; }
+              renderLdChips();
+            }
+          }, 700);
         }
       }
     } else if (state === 'auth') {
-      stEl.className = 'seal seal-smart';
-      stEl.textContent = '待点击验证/登录';
-      if (errText) tipEl.textContent = `页面提示：${errText}`;
-      else tipEl.textContent = '直接点击画面中的人机验证与「登录」按钮即可；登录成功自动切下一个号。';
+      if (stEl) { stEl.className = 'seal seal-smart'; stEl.textContent = '待点验证/登录'; }
     } else {
-      stEl.className = 'seal seal-prep';
-      stEl.textContent = '资源加载中…';
+      if (stEl) { stEl.className = 'seal seal-prep'; stEl.textContent = '加载中'; }
     }
   } catch {} finally {
-    ldBusy = false;
+    s.busy = false;
   }
 }
 
-async function onLdImgClick(e) {
-  if (!ldWin) return;
+async function onLdSlotClick(slotIdx, e) {
+  const s = ldSlots[slotIdx];
+  if (!s?.win) return;
   const img = e.currentTarget;
   const rect = img.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
   const rx = (e.clientX - rect.left) / rect.width;
   const ry = (e.clientY - rect.top) / rect.height;
-  const x = Math.round(rx * ldVp.w);
-  const y = Math.round(ry * ldVp.h);
+  const x = Math.round(rx * s.vp.w);
+  const y = Math.round(ry * s.vp.h);
 
-  const wrap = document.getElementById('ldImgWrap');
-  const dot = document.createElement('span');
-  dot.className = 'ld-ripple';
-  dot.style.left = `${(rx * 100).toFixed(2)}%`;
-  dot.style.top = `${(ry * 100).toFixed(2)}%`;
-  wrap.appendChild(dot);
-  setTimeout(() => dot.remove(), 480);
+  const wrap = document.getElementById(`ldWrap-${slotIdx}`);
+  if (wrap) {
+    const dot = document.createElement('span');
+    dot.className = 'ld-ripple';
+    dot.style.left = `${(rx * 100).toFixed(2)}%`;
+    dot.style.top = `${(ry * 100).toFixed(2)}%`;
+    wrap.appendChild(dot);
+    setTimeout(() => dot.remove(), 480);
+  }
 
   try {
     await fetch('/api/login-desk/click', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ window: ldWin, x, y }),
+      body: JSON.stringify({ window: s.win, x, y }),
     });
-    setTimeout(ldRefreshFrame, 350);
-    setTimeout(ldRefreshFrame, 1200);
+    setTimeout(() => ldRefreshSlotFrame(s), 320);
+    setTimeout(() => ldRefreshSlotFrame(s), 1150);
   } catch (err) {
     toast('点击发送失败: ' + err.message);
   }

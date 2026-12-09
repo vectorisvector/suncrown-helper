@@ -3018,4 +3018,29 @@ test('v7.3.0 fleet mutex boss claim exclusion & 2.4x axe+mage burst squad upgrad
     bossMode: 'hunt'
   });
   assert.equal(swapErrands.upgradeTroopDismiss, 'archer', 'Full archer squad in hunt mode must gradually swap ordinary archers to axe/mage');
+
+  // 4. v7.3.3 修复 #7 场景：大怪流仅有 4 个战斗兵且老家差金币时，必须先招满 >=12 战斗兵 (斧王/法师) 恢复打大怪能力，绝不被老家保金锁死在 14/33！
+  const w7Starved = P.evaluateCampErrands({
+    shelterLv: 34,
+    barracksLv: 11,
+    weaponIdx: 31,
+    storeLv: 4,
+    mineLv: 11,
+    inv: { wood: 64000, stone: 59000, gold: 4500, gem: 775 },
+    squad: [
+      ...new Array(10).fill({ t: 'worker' }),
+      ...new Array(2).fill({ t: 'shield' }),
+      ...new Array(2).fill({ t: 'archer' })
+    ],
+    squadCap: 33,
+    recruitLv: 31,
+    workers: 10,
+    minersOut: true,
+    campCfg: A.DEFAULT_CONFIG.camp,
+    presetMode: 'smart',
+    phase: 'day',
+    allowDismissExcessWorkers: true,
+    bossMode: 'hunt'
+  });
+  assert.equal(w7Starved.hirePlan?.unitKey, 'axe', 'Hunt mode with only 4 combat troops must recruit axe instead of starving for shelter gold');
 });

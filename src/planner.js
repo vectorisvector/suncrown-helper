@@ -1969,7 +1969,9 @@
       const topReserveKey = upg.reservedFor?.[0] || (upg.action ? 'shelter' : null);
       const topTarget = topReserveKey ? candsForReserve.find((x) => x.key === topReserveKey) : null;
       const reserveGold = (Number(upg.cost?.gold) || 0) + (topTarget && topTarget.key !== upg.action ? Number(topTarget.cost?.gold) || 0 : 0);
-      // 若老家升级木石钻已齐、唯独差金币，只要已有基本守城兵力 (>=4 人，配合箭塔安全守夜) 立即暂停招兵保金冲老家，彻底终结“囤上万木头却永远缺金币”死循环！
+      // 若老家升级木石钻已齐、唯独差金币，普通模式有 >=4 战斗兵即可保金冲老家；
+      // 大怪刷钻流 (bossMode='hunt') 至少保留 >=12 战斗兵先凑齐斧王/法师战力（打几只大怪爆的金币远超纯挖矿），避免像 #7 卡在 4 战斗兵无法打大怪！
+      const minCombatForShelterSave = isBossHuntMode ? Math.min(12, combatCap) : Math.min(4, combatCap);
       const onlyShortGoldForShelter = Boolean(
         !upg.action &&
         topTarget?.key === 'shelter' &&
@@ -1977,7 +1979,7 @@
         (Number(spendInv.wood) || 0) >= (Number(topTarget.cost.wood) || 0) &&
         (Number(spendInv.stone) || 0) >= (Number(topTarget.cost.stone) || 0) &&
         (Number(spendInv.gem) || 0) >= (Number(topTarget.cost.gem) || 0) &&
-        combatCount >= Math.min(4, combatCap)
+        combatCount >= minCombatForShelterSave
       );
       if (reserveGold > 0 && (healthySquad || onlyShortGoldForShelter)) {
         hireInv = { ...spendInv, gold: Math.max(0, (Number(spendInv.gold) || 0) - reserveGold) };

@@ -2281,7 +2281,7 @@
         const lvNow = refs.game?.shelter?.lv || 0;
         // 仅当真正拉到全服钻石盘口有效报价时才动态校准，绝不在网络抖动返回空盘口时覆盖为过时默认价！
         const hasLiveGemBook = Boolean(orderBook && (orderBook.gemDepthRefUnit > 0 || orderBook.gemLowestUnit > 0));
-        if (mCfg && hasLiveGemBook && (runtime.config.presetMode === 'goldfarm' || mCfg.dynamicAuto) && lvNow >= F.MARKET_CFG.MIN_SELL_HOME_LV) {
+        if (mCfg && hasLiveGemBook && mCfg.dynamicAuto && lvNow >= F.MARKET_CFG.MIN_SELL_HOME_LV) {
           const prevFloor = Number(mCfg.floorUnitPrice) || 0;
           const prevBatch = Number(mCfg.batchQty) || 0;
           const prevReserve = Number(mCfg.reserveGems) || 0;
@@ -2590,7 +2590,7 @@
       if (now < (runtime.marketFailUntil || 0)) return;
 
       // 绑定钻洗钱机：严格校验「绑定钻 >= 850」(绝不动用可交易钻) 自动 20 连抽洗可卖极品卡（仅打金模式默认开启，冲级模式留钻升级）
-      if ((mCfg.autoGacha20 || isGoldfarmLv18) && typeof g.draw === 'function' && !g.drawPending) {
+      if (mCfg.autoGacha20 && typeof g.draw === 'function' && !g.drawPending) {
         const gSplit = P.computeTradableGems(g.inv?.gem || 0, g.gemBound || 0);
         if (gSplit.bound >= F.GACHA_PACKS[20] && now - (runtime.lastGachaAt || 0) > 30000) {
           runtime.lastGachaAt = now;
@@ -2629,7 +2629,7 @@
           const didRelic = await triggerRelicListing(g, false);
           if (didRelic) return;
         }
-        if ((mCfg.autoSellCard || isGoldfarmLv18) && runtime.marketSnapshot) {
+        if (mCfg.autoSellCard && runtime.marketSnapshot) {
           const snap = runtime.marketSnapshot;
           const tok = mCfg.token === 'BEM' ? 'BEM' : 'USDT';
           const maxL = Math.max(1, Math.min(30, Number(mCfg.maxListings) || 10));
@@ -3004,16 +3004,17 @@
         if (res.effectiveMode === 'goldfarm') {
           cfg.chapterSwitch.harvestCycle = true;
           cfg.world.bossMode = 'off';
-          if (cfg.market) {
-            cfg.market.dynamicAuto = true;
-            cfg.market.protectTradableGems = true;
-            cfg.market.autoSellGem = true;
-            cfg.market.autoSellRelic = true;
-            cfg.market.autoSellCard = true;
-            cfg.market.autoGacha20 = true;
-            cfg.market.autoReprice = true;
-          }
-          if (prevTag) {
+          // 仅在刚从起号期 (goldfarm_prep) 达标毕业到打金期时自动打开全套变现开关；普通刷新/热更绝不覆盖用户手动关闭的开关
+          if (prevTag === 'goldfarm_prep') {
+            if (cfg.market) {
+              cfg.market.dynamicAuto = true;
+              cfg.market.protectTradableGems = true;
+              cfg.market.autoSellGem = true;
+              cfg.market.autoSellRelic = true;
+              cfg.market.autoSellCard = true;
+              cfg.market.autoGacha20 = true;
+              cfg.market.autoReprice = true;
+            }
             addLog(`💰 打金模式已成型 (Lv.${shelterLv}) → 自动开启锁级刷钻 + 全动态 USDT 市场变现`);
             persistConfig();
             renderShell();
@@ -3021,10 +3022,8 @@
         } else {
           cfg.chapterSwitch.harvestCycle = false;
           cfg.world.bossMode = 'quest';
-          if (cfg.market) {
-            cfg.market.protectTradableGems = true;
-          }
           if (prevTag) {
+            if (cfg.market) cfg.market.protectTradableGems = true;
             addLog(`💰 打金起号期：全力速冲 Lv.18（全程保护可交易钻，达标自动转打金变现）`);
           }
         }
@@ -4627,7 +4626,7 @@
       body.innerHTML = `
         <div class="mode-card">
           <div class="presets">
-            <button class="mode-btn ${c.presetMode === 'smart' ? 'on-smart' : ''}" data-preset="smart" title="全力冲级：不锁老家和武器，全速推主线开高阶新图，关闭市场卖钻">
+            <button class="mode-btn ${c.presetMode === 'smart' ? 'on-smart' : ''}" data-preset="smart" title="全力冲级：不锁老家和武器，全速推主线开高阶新图，动态留底后溢余钻可自动卖 USDT（可在市场页随时关闭）">
               <span class="m-t">🚀 全力升级</span>
               <span class="m-s">冲级 · 推主线开图</span>
             </button>

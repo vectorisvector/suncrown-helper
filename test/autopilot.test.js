@@ -3044,3 +3044,61 @@ test('v7.3.0 fleet mutex boss claim exclusion & 2.4x axe+mage burst squad upgrad
   });
   assert.equal(w7Starved.hirePlan?.unitKey, 'axe', 'Hunt mode with only 4 combat troops must recruit axe instead of starving for shelter gold');
 });
+
+test('v7.3.4 dynamic market calibration strictly preserves manual user toggles (never re-enables autoSellGem)', () => {
+  const book = P.analyzeMarketOrderBook({
+    gemList: [
+      { kind: 'gem', token: 'USDT', qty: 300, price: 34, mine: false, seller: 's1' },
+      { kind: 'gem', token: 'USDT', qty: 300, price: 35, mine: false, seller: 's2' }
+    ],
+    token: 'USDT',
+    bemUsd: 7
+  });
+
+  // 1. 冲级模式 (smart)：用户手动关掉「自动卖钻」后，全动态调参校准价格时绝不能重新打开 autoSellGem
+  const smartManualOff = P.computeDynamicMarketConfig({
+    orderBook: book,
+    bemUsd: 7,
+    currentCfg: {
+      token: 'USDT',
+      dynamicAuto: true,
+      autoSellGem: false,
+      autoSellRelic: false,
+      autoSellCard: false,
+      autoGacha20: false,
+      autoReprice: false,
+      protectTradableGems: true
+    },
+    presetMode: 'smart',
+    shelterLv: 36,
+    weaponIdx: 32,
+    barracksLv: 11
+  });
+  assert.equal(smartManualOff.autoSellGem, false, 'Manual autoSellGem=false must never be flipped back to true');
+  assert.equal(smartManualOff.autoReprice, false, 'Manual autoReprice=false must be preserved');
+  assert.equal(smartManualOff.protectTradableGems, true, 'Manual protectTradableGems=true must be preserved');
+  assert.ok(smartManualOff.floorUnitPrice >= 0.0004, 'Price calibration still runs normally');
+  assert.ok(smartManualOff.reserveGems >= 400, 'Reserve calculation still runs normally');
+
+  // 2. 打金模式 (goldfarm)：用户手动关闭任意开关时同样必须保留
+  const goldManualOff = P.computeDynamicMarketConfig({
+    orderBook: book,
+    bemUsd: 7,
+    currentCfg: {
+      token: 'USDT',
+      dynamicAuto: true,
+      autoSellGem: false,
+      autoSellRelic: false,
+      autoSellCard: false,
+      autoGacha20: false,
+      protectTradableGems: false
+    },
+    presetMode: 'goldfarm',
+    shelterLv: 18
+  });
+  assert.equal(goldManualOff.autoSellGem, false);
+  assert.equal(goldManualOff.autoSellRelic, false);
+  assert.equal(goldManualOff.autoSellCard, false);
+  assert.equal(goldManualOff.autoGacha20, false);
+  assert.equal(goldManualOff.protectTradableGems, false);
+});

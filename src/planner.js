@@ -3641,16 +3641,17 @@
     const floorUnitPrice = roundUnit(Math.max(hardFloor, base.floorUnitPrice));
     const fixedUnitPrice = roundUnit(Math.max(floorUnitPrice * 1.15, base.fixedUnitPrice));
     const isSmart = presetMode === 'smart';
+    const keepBool = (v, fallback) => (typeof v === 'boolean' ? v : fallback);
 
     return {
       ...currentCfg,
-      dynamicAuto: true,
-      autoSellGem: true,
-      autoSellRelic: isSmart ? Boolean(currentCfg?.autoSellRelic) : true,
-      autoSellCard: isSmart ? Boolean(currentCfg?.autoSellCard) : true,
-      autoGacha20: isSmart ? false : true,
-      autoReprice: true,
-      protectTradableGems: isSmart ? false : true,
+      dynamicAuto: keepBool(currentCfg?.dynamicAuto, true),
+      autoSellGem: keepBool(currentCfg?.autoSellGem, true),
+      autoSellRelic: keepBool(currentCfg?.autoSellRelic, !isSmart),
+      autoSellCard: keepBool(currentCfg?.autoSellCard, !isSmart),
+      autoGacha20: keepBool(currentCfg?.autoGacha20, !isSmart),
+      autoReprice: keepBool(currentCfg?.autoReprice, true),
+      protectTradableGems: keepBool(currentCfg?.protectTradableGems, !isSmart),
       token: chosenToken,
       priceMode: 'follow_market',
       undercutPct: 0, // 全员 0% 平价排队防互卷砸盘

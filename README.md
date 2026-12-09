@@ -1,6 +1,6 @@
 # 烈日王城助手 (Suncrown Helper)
 
-当前最新版本：**v7.3.1**
+当前最新版本：**v7.3.2**
 
 ## 快速安装
 1. 下载最新版（国内 CDN 高速直连）：[suncrown-helper-latest.zip](https://cdn.jsdelivr.net/gh/vectorisvector/suncrown-helper@main/suncrown-helper-latest.zip)
@@ -14,5 +14,5 @@
   - **Windows**：双击文件夹里的 `一键更新.bat`
 - 去 `chrome://extensions/` 点一下刷新图标，已打开的游戏页 1 秒内自动免刷新热切换至新版！
 
-## 最近更新 (v7.3.1)
-v7.3.1: monitor-server CDP中心排他派单(1.5s汇总20号共享雷达、严格1怪仅派1个空闲高战号，零代理零CORS彻底杜绝自己人撞怪)
+## 最近更新 (v7.3.2)
+v7.3.2: 解锁420K+斧王法师队满血单杀Lv.10(+20钻)；修复外派采矿占编导致#1/#3/#4/#5卡换装问题；监控台900ms高频公平轮转派单(Lv.8-10高战优先，Lv.4-7全员均衡轮转吃满40次/h配额)
